@@ -16,6 +16,8 @@ The canvas is the heart of Osprey. It shows routers as nodes and IGP adjacencies
 | **Context menu** | Right-click a node or link |
 | **Search** | Ctrl+K / Cmd+K (or Tools > Search) |
 | **Deselect** | Left-click empty canvas (deselects; panels remain open) |
+| **Return to dashboard** | Topology > Dashboard |
+| **Refresh topology** | Topology > Refresh |
 | **Export** | Topology > Export as PNG or Topology > Export as SVG. Exports use the current theme background color. If the grid is enabled (View > Grid), it is included in the export. |
 
 ### Selecting an Area

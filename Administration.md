@@ -148,7 +148,7 @@ See [Alerts & Incidents > Maintenance Windows](Alerts-and-Incidents#maintenance-
 
 **Admin > System Settings**
 
-Runtime configuration in a tabbed layout with a vertical sidebar for section navigation (Display, Topology, Routing, Retention, SNMP, Security, License). Each tab shows a blue dot when it has unsaved changes. Settings are saved all at once with the **Save** button. The dialog warns you before discarding unsaved changes. A **Reset to Defaults** button at the bottom-left restores all factory defaults.
+Runtime configuration in a tabbed layout with a vertical sidebar for section navigation (Display, Topology, Routing, Retention, Security, Authentication, License). Each tab shows a blue dot when it has unsaved changes. Settings are saved all at once with the **Save** button. The dialog warns you before discarding unsaved changes. A **Reset to Defaults** button at the bottom-left restores all factory defaults.
 
 #### Display Section
 - **Device Name Format**: How devices are labeled across the UI (events, alerts, incidents, diagnostics). Individual users can override this for the topology canvas via View > Node Labels. IS-IS devices display hostname from TLV 137 (Dynamic Hostname) as the primary label; the name fallback chain is: hostname > router_id > system_id.
@@ -173,6 +173,8 @@ Administrative distance (AD) determines which protocol's routes are preferred wh
 - **OSPFv2**: Administrative distance for OSPFv2 routes (range 1--255, default: 110). Applies to all OSPFv2 route types (intra-area, inter-area, external). Internal preference within OSPF (intra > inter > external) is handled by OSPF metric comparison, not AD.
 - **OSPFv3**: Administrative distance for OSPFv3 (IPv6) routes (range 1--255, default: 110). Separate from OSPFv2 to allow independent tuning in dual-stack environments.
 - **IS-IS**: Administrative distance for IS-IS routes (range 1--255, default: 115). Applies to both Level-1 and Level-2 routes.
+- **EIGRP (internal)**: Administrative distance for internal EIGRP routes (range 1--255, default: 90).
+- **EIGRP (external)**: Administrative distance for redistributed EIGRP routes (range 1--255, default: 170).
 - **eBGP**: Administrative distance for external BGP routes (range 1--255, default: 20). eBGP routes are learned from BMP peers in different autonomous systems.
 - **iBGP**: Administrative distance for internal BGP routes (range 1--255, default: 200). A warning appears if iBGP AD is set lower than OSPFv2 AD, as this is unusual and would cause iBGP routes to be preferred over OSPF internal routes.
 
@@ -215,6 +217,15 @@ The tri-state LLDP/CDP and crawling toggles are also available inline in the net
 **Transport:**
 - **Disable SSH Terminal Proxy**: When enabled, the SSH terminal proxy feature is completely disabled. The right-click "SSH to" context menu item is hidden, the SSH button in node detail panels is removed, and WebSocket connections for SSH are rejected at the API level with 403. Default: disabled (SSH proxy is available). Use this in environments where the proxy is not permitted by security policy.
 - **Allow Telnet Fallback**: When enabled, the SSH terminal proxy falls back to cleartext telnet (port 23) if SSH (port 22) fails. Default: disabled. Warning: telnet transmits credentials in cleartext. This setting has no effect when the SSH terminal proxy is disabled.
+
+#### Authentication Section
+
+Global sign-in settings that apply across every identity provider. Per-provider OIDC/SAML/LDAP setup itself lives on the separate **Admin > Users & Security > Authentication** page -- see [Single Sign-On (SSO)](#single-sign-on-sso) above.
+
+- **External URL**: The canonical HTTPS address of this Osprey installation; every provider's redirect URI derives from it.
+- **Local-login policy**: `enabled` (default), `admins_only`, or `disabled` -- see the Notes under [Single Sign-On (SSO)](#single-sign-on-sso) above for what each mode hides and how administrators always retain a way in.
+- **Link SSO sign-ins to existing accounts by email**: Off by default (email reuse at an IdP is an account-takeover vector).
+- **MFA required roles** (`auth.mfa.required_roles`): Which roles must enroll two-factor authentication -- see [Two-Factor Authentication (TOTP)](#two-factor-authentication-totp) above.
 
 #### License Section
 - **Status table**: Shows current license state — licensee, tier, node limit, current nodes, validity dates, and days remaining.

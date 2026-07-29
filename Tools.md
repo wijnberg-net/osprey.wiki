@@ -65,6 +65,13 @@ When activated, the canvas displays an amber overlay border and a **"SIMULATION"
 - **Right-click a link** and select **Simulate Failure** to take the link down in the simulation, or **Change Cost...** to open the CostChangePopover for inline OSPF cost editing on that edge.
 - **Right-click a node** and select **Simulate Node Failure** to take the device and all its links down.
 
+**BGP peer failure:**
+
+- **Right-click a device** and select **Simulate BGP peer failure...** to open the peer picker pre-filtered to that device's own BGP sessions, or click **B Peer Failure** in the Mutations tab action bar to pick from every peer in scope.
+- Peers are grouped by AS number with select-all per group, a search box, and impact badges giving an at-a-glance affected-prefix count per peer.
+- Select one or more peers to add them as mutations; the simulation treats each as a downed BGP session. The peer list itself is time-travel aware (fetched as of the selected time), but impact badges are live-only and hidden during time travel -- the impact-summary endpoint has no historical mode.
+- **Include BGP** checkbox (next to the peer-failure button): when enabled, simulations also model BGP hot-potato routing and traffic redistribution effects on top of the IGP-only impact.
+
 **Hypothetical routers:**
 
 - **Right-click empty canvas space** and select **Add Hypothetical Router...** to place a synthetic device on the topology.
@@ -86,11 +93,11 @@ When activated, the canvas displays an amber overlay border and a **"SIMULATION"
 - **Right-click a node** and select **Start SRLG Group...** to begin defining a group.
 - While the SRLG panel is open, right-click additional nodes or links and select **Add to SRLG Group** to accumulate members.
 - Name the group and click **Create SRLG**. The group appears as a single mutation in the Mutations tab, but all members fail simultaneously during SPF computation.
-- **Load Saved SRLG**: Click the "Load Saved SRLG" dropdown to populate members from a persistent SRLG group. Saved SRLGs are managed via **Admin > SRLG Manager** (network-scoped, stores link memberships in the database). When a saved SRLG is applied, the server expands it to individual link failures automatically.
+- **Load Saved SRLG**: Click the "Load Saved SRLG" dropdown to populate members from a persistent SRLG group. Saved SRLGs are managed via **Admin > Monitoring > SRLG Groups...** (network-scoped, stores link memberships in the database). When a saved SRLG is applied, the server expands it to individual link failures automatically.
 
-**SRLG Manager** (Admin modal):
+**SRLG Groups** (Admin > Monitoring):
 
-Manage persistent SRLG definitions that can be reused across simulation sessions. Open via the Admin menu. Select a network, then create/edit/delete SRLG groups with named link members. Each SRLG is scoped to a single network and stores its member links in the database. These groups appear in the "Load Saved SRLG" dropdown during simulation.
+Manage persistent SRLG definitions that can be reused across simulation sessions. Open via **Admin > Monitoring > SRLG Groups...**. Select a network, then create/edit/delete SRLG groups with named link members. Each SRLG is scoped to a single network and stores its member links in the database. These groups appear in the "Load Saved SRLG" dropdown during simulation.
 
 **SimulationPanel** (right side, 380px):
 

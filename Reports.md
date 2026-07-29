@@ -236,7 +236,7 @@ Hover a route row and click the **↺ replay** button to open the change replay 
 - **Candidate paths** (full mode only): if the BMP target records **full** history (all received paths, not just the winner), a panel lists every candidate path from each peer at the cursor time, with the selected best one marked — so you can see *why* the best path changed (for example, the previous best peer withdrew, or a higher-local-preference path arrived). On best-path-only targets this panel shows a short "requires full mode" note instead.
 
 #### BGP AS Flow
-**Reports > BGP AS Flow**
+**Reports > Routing > BGP AS Flow**
 
 Where the replay follows one prefix, AS Flow steps back and shows the whole picture: which **autonomous systems** your routes reach the internet through, and how that shifts over time. Autonomous systems appear as bubbles sized by how many of your best paths pass through them, laid out left-to-right — your own AS, then your upstreams, then transit, then the origin ASes — with animated flows between them weighted by route count. Pick an AS to inspect (any BMP target with history recording enabled), and scrub or play a ±12-hour window.
 
@@ -247,7 +247,7 @@ Where the replay follows one prefix, AS Flow steps back and shows the whole pict
 The view is a lens over recorded history — it needs a BMP target with a history mode other than *off*.
 
 #### EVPN Instances
-**Reports > EVPN**
+**Reports > Routing > EVPN**
 
 The EVPN browser lists every discovered EVPN instance (EVI). An EVI here is a *route-target equivalence class* of what your BMP feeds observe -- observations from redundant route reflectors are merged and members are deduplicated per PE, so a dual-RR fabric shows one instance, not two. Each row carries:
 
@@ -267,6 +267,13 @@ Two symptom events feed the incident system from this data:
 Both are symptoms: they attach to the co-incident device or link failure and never open an incident of their own. A lone MAC flap tells you *something* moved; the incident tells you *why*.
 
 If a BMP target disconnects, its EVPN observations are flagged **stale** and the panel says so -- Osprey never presents last-known state as live.
+
+#### EIGRP Topology
+**Reports > Routing > EIGRP Topology** -- appears only on networks with a discovered EIGRP instance.
+
+EIGRP has no link-state database, so this view is stitched from every device's own neighbor table (the same way as L2/LLDP) rather than computed from an LSDB. Every resolved (device, remote) pair is folded to one row per physical adjacency, with an honesty marker for **bidirectional** (both ends confirm each other) versus **half** adjacencies (only one side is known).
+
+Right-click a device that runs EIGRP for a second, per-device view: **EIGRP topology from here** replaces "SPF tree from here" in its context menu -- EIGRP runs DUAL, not Dijkstra, so it has no SPF tree, just that device's own list of neighbors. This per-device view works in any canvas scope, including the unscoped global topology.
 
 ### Diagnostic Reports
 

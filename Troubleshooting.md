@@ -205,4 +205,3 @@ systemctl status osprey.target
 source /etc/osprey/osprey.env
 /usr/bin/osprey migrate --db-url "postgres://osprey:${OSPREY_DB_PASSWORD}@localhost:5432/osprey?sslmode=disable"
 ```
-

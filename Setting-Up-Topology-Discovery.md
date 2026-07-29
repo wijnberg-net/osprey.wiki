@@ -363,7 +363,7 @@ Once connected, BGP peers appear within seconds. Routes populate as the initial 
 
 #### EVPN Visibility (automatic)
 
-If your fabric runs EVPN (RFC 7432 -- EVPN-VXLAN or MPLS-based E-LAN / EVPN-VPWS), Osprey picks it up from the same BMP feed with **no extra Osprey configuration**: the moment BMP messages carry the EVPN address family (AFI 25 / SAFI 70), EVPN instances are discovered and a **Reports > EVPN** entry appears automatically.
+If your fabric runs EVPN (RFC 7432 -- EVPN-VXLAN or MPLS-based E-LAN / EVPN-VPWS), Osprey picks it up from the same BMP feed with **no extra Osprey configuration**: the moment BMP messages carry the EVPN address family (AFI 25 / SAFI 70), EVPN instances are discovered and a **Reports > Routing > EVPN** entry appears automatically.
 
 The only requirement is on the router side: the BMP-exporting router must actually *carry* the EVPN routes. Make sure the EVPN address family is active on the sessions BMP monitors -- typically a route reflector that participates in the EVPN mesh. On a router that should see all EVPN routes regardless of its own route-target imports (a dedicated monitoring peer), disable RT filtering (e.g. `no bgp default route-target filter` on IOS-XE).
 
@@ -387,10 +387,10 @@ Osprey discovers MPLS state from the routers over SNMP, inside the normal poll c
 
 **Viewing the results:**
 
-- **Reports > MPLS-TE Tunnels** — appears only on networks with discovered tunnels. Clicking a tunnel lifts an abstract arc from headend to tailend on the canvas (marching ants when up, broken red dash when down). The arc is an overlay plane above the physical links — it does not claim to trace the hop-by-hop path.
-- **Reports > L3VPNs** — appears only on networks with discovered VRFs. Clicking an L3VPN highlights its PE sites and draws membership edges (a full interconnect for mesh, a star from the hub for hub-spoke). The edges show *control-plane VPN membership* (who shares the VPN, from route-targets), not the data path — the traffic rides the core LSPs.
-- **Reports > VPWS Wires** — appears only on networks with discovered point-to-point pseudowires. Each wire lists its two endpoint PEs, VC ID, per-end status and a signalling chip (LDP / static / EVPN). Clicking a wire draws its endpoint arc on the canvas. A wire whose far end Osprey cannot see (the peer PE is outside SNMP reach) is honestly flagged **half-wire** with the off-view peer address — it is listed, never drawn as if both ends were known.
-- **Reports > VPLS Instances** — appears only on networks with discovered multipoint L2VPNs. Each instance lists its member PEs with a mesh-completeness badge (full / partial / membership unknown); clicking draws membership edges between the member PEs, the same visual grammar as L3VPNs.
+- **Reports > Routing > MPLS-TE Tunnels** — appears only on networks with discovered tunnels. Clicking a tunnel lifts an abstract arc from headend to tailend on the canvas (marching ants when up, broken red dash when down). The arc is an overlay plane above the physical links — it does not claim to trace the hop-by-hop path.
+- **Reports > Routing > L3VPNs** — appears only on networks with discovered VRFs. Clicking an L3VPN highlights its PE sites and draws membership edges (a full interconnect for mesh, a star from the hub for hub-spoke). The edges show *control-plane VPN membership* (who shares the VPN, from route-targets), not the data path — the traffic rides the core LSPs.
+- **Reports > Routing > VPWS Wires** — appears only on networks with discovered point-to-point pseudowires. Each wire lists its two endpoint PEs, VC ID, per-end status and a signalling chip (LDP / static / EVPN). Clicking a wire draws its endpoint arc on the canvas. A wire whose far end Osprey cannot see (the peer PE is outside SNMP reach) is honestly flagged **half-wire** with the off-view peer address — it is listed, never drawn as if both ends were known.
+- **Reports > Routing > VPLS Instances** — appears only on networks with discovered multipoint L2VPNs. Each instance lists its member PEs with a mesh-completeness badge (full / partial / membership unknown); clicking draws membership edges between the member PEs, the same visual grammar as L3VPNs.
 
 A tunnel reroute/drop, a VRF going down, or a pseudowire going down feeds incident correlation as a **symptom** attached to the co-incident link/PE failure — never as a root cause. A pseudowire symptom carries **both** endpoint routers, so it attaches to an incident at either end of the wire.
 
