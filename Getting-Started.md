@@ -81,7 +81,7 @@ Network → Autonomous System → Routing Domain → Protocol Instance → Area 
 - **Network**: Top-level organizational boundary (e.g., "Production", "Lab").
 - **Autonomous System**: BGP AS number (auto-created, hidden in the UI).
 - **Routing Domain**: Global routing table, VRF, or L3VPN (a "default" domain is auto-created with each network).
-- **Protocol Instance**: An IGP process. For OSPF: `router ospf 1` (shown as "OSPF 1" or "OSPFv3 1 (v6)"). For IS-IS: `router isis CORE` (shown as "IS-IS CORE"). Supports OSPFv2, OSPFv3 (with IPv6 or IPv4 address family), and IS-IS (ISO 10589).
+- **Protocol Instance**: A routing process. For OSPF: `router ospf 1` (shown as "OSPF 1" or "OSPFv3 1 (v6)"). For IS-IS: `router isis CORE` (shown as "IS-IS CORE"). Supports OSPFv2, OSPFv3 (with IPv6 or IPv4 address family), IS-IS (ISO 10589), EIGRP, and BGP.
 - **Area**: An OSPF area (e.g., `0.0.0.0` for the backbone) or an IS-IS level (Level 1 or Level 2).
 
 In practice, the Autonomous System and default Routing Domain are created automatically when you add a network. The sidebar hides the AS level entirely, so the typical workflow is:
