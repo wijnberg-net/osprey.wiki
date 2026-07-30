@@ -9,6 +9,8 @@ Osprey provides a browser-based SSH terminal to connect directly to network devi
 3. Type your username at the `Login:` prompt and press Enter.
 4. Osprey connects to the device, and the device's own **banner and password prompt** are relayed into the terminal — type your password there, exactly as in a native SSH client. A wrong password re-prompts against the device.
 
+![The SSH terminal opening a session to a router, waiting at the Login: prompt](images/ug-21-ssh.webp)
+
 The terminal uses xterm.js with full interactive support. The SSH connection is proxied through the Osprey API server via WebSocket. The SSH proxy can be completely disabled by an administrator via **Admin > System Settings > Security > Transport > Disable SSH Terminal Proxy**. When disabled, the SSH context menu item and SSH button are hidden across the UI, and WebSocket connections are rejected at the API level.
 
 Telnet fallback is available but disabled by default for security (telnet transmits credentials in cleartext). To enable it, set **Allow Telnet Fallback** in **Admin > System Settings > Security**. When enabled and SSH fails, the proxy falls back to telnet (port 23) with a warning displayed to the user.

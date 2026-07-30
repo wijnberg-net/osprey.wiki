@@ -2,6 +2,8 @@
 
 The canvas is the heart of Osprey. It shows routers as nodes and IGP adjacencies (OSPF or IS-IS) as links, arranged in an interactive graph. Changes are pushed via WebSocket in real time -- when a device or link changes state, affected elements briefly flash with a highlight animation and a toast notification appears summarizing the update (e.g., "Topology updated: 2 devices, 3 links changed").
 
+![The topology canvas: routers coloured by area, the minimap bottom-right, and the bottom bar with layout selector, overlay pills and topology counts](images/ug-07-canvas.webp)
+
 ### Navigation
 
 | Action | How |

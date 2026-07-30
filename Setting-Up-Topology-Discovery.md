@@ -2,6 +2,16 @@
 
 Osprey discovers IGP topology through two methods: **GRE tunnels** (direct protocol adjacency) and **SNMP polling** (agentless discovery). Both OSPF (v2/v3) and IS-IS are supported with either method. Layer 2 adjacencies are discovered separately via LLDP/CDP — see [L2 Neighbor Discovery](#l2-neighbor-discovery-lldpcdp) below.
 
+**Which method gives you what.** Both reconstruct the same topology, and either alone is enough to build the model. They differ in two ways worth knowing before you choose:
+
+| | GRE tunnel | SNMP polling |
+|---|---|---|
+| Router-side work | A tunnel interface, added to the IGP | None — enable SNMP, be reachable |
+| Freshness | Real time: the routers flood changes to Osprey as they happen | One poll cycle |
+| **Live protocol header fields** | **Yes** — LSA age/sequence/checksum (OSPF), LSP sequence/remaining lifetime/overload+attached bits (IS-IS) | Not as live values — the MIBs carry point-in-time copies, which Osprey deliberately leaves out |
+
+That last row is the one that surprises people, and the distinction is deliberate rather than technical: the OSPF and IS-IS MIBs *do* expose header fields, but as snapshots — an LSA age sampled somewhere in the last poll cycle, rendered next to live data, would masquerade as fresh. Osprey takes header fields only from a live protocol adjacency, so the LSDB Browser shows what it can stand behind and states plainly when age, sequence number and checksum are unavailable, rather than rendering polled copies that would look live. Add one GRE recorder to an area and those columns appear for the LSAs it received, alongside the SNMP-reconstructed ones; partial coverage is disclosed as a count rather than implied. The two methods coexist on the same area by design — an SNMP recorder for breadth, a GRE recorder where you want protocol-level fidelity.
+
 ### Creating the Hierarchy
 
 Before adding collectors, create the network hierarchy in the sidebar.
@@ -30,7 +40,7 @@ This automatically creates a hidden Autonomous System (ASN 65000) and a default 
 
 Areas (OSPF areas or IS-IS levels) are created together with their first collector through the **Tunnel Quick-Add** dialog. Hover over the Protocol Instance, click **+**, and select **Add Area**. This opens a dialog where you can specify the area ID (or IS-IS level), area type, and collector configuration all at once. See Method 1 or Method 2 below.
 
-Alternatively, if you need additional routing domains (for VRFs or L3VPNs), hover over the network, click **+**, and select **Add Domain**.
+Alternatively, if you need additional routing domains (for VRFs or L3VPNs), hover over the network, click **+**, and select **Add Routing Domain**.
 
 > **Tip**: You can also add collectors to existing areas. Hover over an area in the sidebar, click the **+** icon, and choose **Add Recorder** (for GRE) or **Add Recorder (SNMP)**. An area can have both a GRE collector and an SNMP collector simultaneously.
 
@@ -163,6 +173,8 @@ Set up SNMP targets under **Admin > Monitoring > SNMP Targets**:
 1. Click **Add Target**.
 2. Enter the device management IP and SNMP credentials (or select a credential profile).
 3. The SNMP poller begins collecting interface counters at the configured interval (default 5 minutes, configurable in **Admin > System Settings > SNMP**).
+
+![The SNMP Targets manager listing each polled device with its IP, SNMP version, interval, last poll and enable toggle](images/ug-05-snmp-targets.webp)
 
 Targets that fail 10 consecutive polls are automatically disabled to prevent wasted resources. You can re-enable them manually after fixing the underlying issue.
 

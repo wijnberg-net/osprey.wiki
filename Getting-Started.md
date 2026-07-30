@@ -64,6 +64,8 @@ Open your browser to `https://your-server/` (port 443). Accept the self-signed c
 | Username | `admin` |
 | Password | `admin` |
 
+![The Osprey sign-in screen: username and password fields above a Sign In button](images/ug-01-login.webp)
+
 > **Important**: On first login, a mandatory password change dialog appears -- you must change the default password before accessing any other feature. Enter the current password (`admin`), then choose a new password that meets the security policy (minimum 8 characters, uppercase, number, and special character by default). After changing the password, you are logged in normally. A yellow warning banner also appears at the top of the screen whenever the default `admin` username is in use, with a **Change Password** inline form. The banner can be dismissed for the current session but reappears on next login. You can also change passwords via **Admin > Users & Security > Users**.
 
 ### Mobile and Touch
@@ -90,6 +92,12 @@ In practice, the Autonomous System and default Routing Domain are created automa
 2. **Add a Protocol Instance** under the network (e.g., OSPF process 1 or IS-IS instance "CORE").
 3. **Add an Area** (OSPF area or IS-IS level) with a collector to start discovering topology (see [Setting Up Topology Discovery](Setting-Up-Topology-Discovery)).
 
-You only need to create additional Routing Domains manually if you have VRFs or L3VPNs. Use the **+ icon** on a network and select "Add Domain" for this.
+The sidebar shows the result: a network, the protocol instances underneath it, and each instance's areas with a badge per discovery method.
+
+![Hierarchy sidebar: a network containing an OSPF and an OSPFv3 instance, each listing its areas with GRE and SNMP badges](images/ug-02-hierarchy.webp)
+
+You only need to create additional Routing Domains manually if you have VRFs or L3VPNs. Use the **+ icon** on a network and select "Add Routing Domain" for this.
+
+![The + menu on a network row, offering Add Protocol Instance and Add Routing Domain](images/ug-03-add-menu.webp)
 
 > **Tip**: Admin and engineer users see small action icons (add, edit, delete) when hovering over hierarchy items in the sidebar. Operator-role users can browse the hierarchy and view topology but cannot modify it.

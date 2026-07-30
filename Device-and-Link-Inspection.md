@@ -13,6 +13,8 @@ The tooltip is instant (built from data already on the canvas — no server roun
 
 Click any device on the canvas to open the **Node Detail Panel** -- a floating, draggable, resizable panel managed by the Panel Manager. It appears over the canvas and can be repositioned, minimized to the pill bar, or resized via dual-edge handles (see [Panel Management](#panel-management) below).
 
+![Node Detail Panel showing a router's identity, the protocols and areas it participates in, and its hardware and software details](images/ug-11-device-details.webp)
+
 **Header (PanelChrome)**: Shows the device icon (colored to match the device's area color from the canvas) and the resolved display name as the primary label. For OSPF devices, the router ID is the secondary label (if different from the display name). For IS-IS devices, the system ID (XXXX.XXXX.XXXX format) is the secondary label, with the router ID demoted. The DNS name appears as a tertiary label if available and different from both. The title bar provides minimize and close buttons. Close with the X button, press Escape to minimize, or Shift+Escape to close.
 
 **Critical state banner**: When all links on a device are down (isolated node), a red "CRITICAL -- Device Down" banner appears below the header. This is derived from live topology state, not from alert rules, and also works during time-travel playback.
@@ -63,6 +65,8 @@ Click any device on the canvas to open the **Node Detail Panel** -- a floating, 
 ### Link Detail Panel
 
 Click any link on the canvas to open the **Link Detail Panel** -- a floating, draggable, resizable panel managed by the Panel Manager (same behavior as the Node Detail Panel).
+
+![Link Detail Panel for a wire carrying both OSPFv2 and OSPFv3: a tab per protocol, each protocol's own area and cost, both endpoints with their interfaces and dual-stack addressing, and live traffic graphs](images/ug-12-link-details.webp)
 
 **Header (drag handle)**: Shows the link state (green/red dot), source and target hostnames connected by an arrow, and router IDs beneath if hostnames are available. Drag the header bar to reposition the panel anywhere on screen.
 
@@ -163,13 +167,15 @@ Traffic graph data is sourced from the hourly-bucketed `utilization_history` tab
 
 Right-click a device to access a categorized context menu with section headers:
 
+![The node context menu, grouping the per-device actions under section headers](images/ug-08-context-menu.webp)
+
 **Inspect** section:
 
 | Action | Description |
 |--------|-------------|
 | Inspect | Open the Node Detail Panel |
 | Show events | Open Activity Tray filtered to this device |
-| Show routing table | Open the IGP routing table viewer for this device (OSPF RIB or IS-IS routes) |
+| Show routing table | Open the IGP routing table viewer for this device (OSPF, IS-IS or EIGRP routes, labelled in each area's own vocabulary) |
 | Show neighbors | Open the Neighbor Table panel for this device |
 | View timeline | Open chronological event history for this device |
 | SPF tree from here | View the Dijkstra shortest-path tree rooted at this device (see [SPF Tree](#spf-tree)) |
@@ -239,11 +245,17 @@ To visualize the shortest path between two devices:
 
 You can set source and destination independently -- the path is computed automatically once both are set. Both directions are computed separately, so a genuinely asymmetric path shows as one.
 
+![A computed path highlighted across the canvas, with the Route Path overlay showing source, destination, and the forward and reverse cost and hop count](images/ug-16-path.webp)
+
+Expanding **Details** turns the overlay into a hop-by-hop table -- per hop the ingress and egress interface, the route type the router installed, and its own metric -- and **Explain** adds the reasoning underneath.
+
+![The Route Path hop table: one row per router with its ingress and egress interfaces, installed route type and metric](images/ug-17-path-details.webp)
+
 #### Equal-Cost Paths (ECMP)
 
 When a direction has more than one equal-cost path, an **equal-cost strip** appears in the overlay for that direction (orange for forward, blue for reverse): a count ("8 equal-cost paths"), an **All** button, and one numbered button per path. **All** — the default — draws every branch at once; clicking a number isolates that single variant on the canvas, and hovering one previews it without committing. The strip is labelled **per-flow hash** as a reminder of what ECMP means on the wire: which member a real flow rides is decided by each router's per-flow hash, so no single drawn branch is "the" path.
 
-The set is enumerated fully: independent branch points compose (two entry ABRs × two mid-path splits × two far splits = eight distinct paths, not four), duplicates are removed on the device sequence, and for hop-by-hop (OSPFv2 device) paths the branches are the routers' own installed equal-cost next-hop sets rather than SPF ties. At most 8 variants are shown; when more exist, a caveat states "more than 8 equal-cost paths exist; the first 8 are shown" instead of presenting eight as everything.
+The set is enumerated fully: independent branch points compose (two entry ABRs × two mid-path splits × two far splits = eight distinct paths, not four), duplicates are removed on the device sequence, and for hop-by-hop (OSPFv2 device) paths the branches are the routers' own installed equal-cost next-hop sets rather than SPF ties — the hop table badges such a hop **×N** with the size of its installed set. At most 8 variants are shown; when more exist, a caveat states "more than 8 equal-cost paths exist; the first 8 are shown" instead of presenting eight as everything.
 
 #### What the drawn path means
 
@@ -252,7 +264,8 @@ For OSPFv2 device-to-device queries, Osprey draws the **hop-by-hop forwarding pa
 Consequences worth knowing when reading the panel:
 
 - **The total cost is the source router's own metric** -- the number that router reports for the route, including the destination loopback's cost. It is not necessarily the sum of the link costs the packet crosses. When those two differ, the panel shows a caveat naming both numbers: OSPF prices an inter-area route against the *advertising* border router, which need not be the router the packet reaches, and the gap can be large.
-- **A per-hop metric can go UP.** That is not a display error: it is the signature of exactly the inconsistency above, and it is what the routers themselves report.
+- **Each router's own route is a column.** On hop-by-hop paths the hop table (behind **Details**) carries a **Route** column: that router's installed route toward the destination — type and metric, the number `show ip route` prints there. A ✓ marks a *proven* hop (intra-area route in the destination's anchor area — no summary can beat it, RFC 2328 §16.2 (6)); hops without the mark are modelled.
+- **A per-hop metric can go UP.** That is not a display error: the Route column flags the rise with ↑ — it is the signature of exactly the inconsistency above, and it is what the routers themselves report.
 - **An incomplete path is labelled, never dressed up.** If the chain cannot be followed to the end (no route at some router, a loop in the modelled data, or a construct Osprey does not model such as a virtual link), the panel says which and why.
 - **Where the forwarding path cannot be reconstructed, Osprey falls back to the shortest-path view and says so** as an explanation step. This applies to OSPFv3 and IS-IS paths, EIGRP (which has its own observed forwarding chain read from the routers' topology tables), and to a canvas selection that holds only part of a protocol instance's areas. The hops shown are then the source's shortest-path tree -- useful, but not a claim about what every router in between would do.
 - **Simulated paths (Engineering Mode) are always the shortest-path projection**, on both the before and the after side, and the response says so. A what-if topology has no routing tables to read: the summaries the surviving border routers would re-advertise cannot be known, and changing only one side of the comparison would make the diff report the model change instead of your mutation.
@@ -329,10 +342,13 @@ Each direction (forward and reverse) in the Route Path panel includes an **Expla
 - **OSPF External (E1/E2)**: Explains the LSA type, ASBR, external metric, and forwarding address if applicable.
 - **IS-IS L1 (I L1)**: Intra-level route within Level 1. Uses I L1 badge and IS-IS hostnames in explanation.
 - **IS-IS L2 (I L2)**: Intra-level route within Level 2. Uses I L2 badge. Explanation references "level-2 backbone".
-- **IS-IS L1->L2 / L2->L1**: Inter-level route showing L1/L2 router transition.
+- **IS-IS inter-level (I L2 across two levels)**: A path that leaves a level-1 area and crosses the level-2 backbone is still labelled **I L2** — the level, not the crossing, names the route. The explanation shows the L1/L2 transition and the per-level costs.
+- **IS-IS leaked (I IA)**: A prefix leaked down into a level-1 area with the up/down bit set (Cisco prints `i ia`). It gets its own wording — a leaked prefix is not reachable by SPF inside that level, so the explanation names the leak instead of calling it an intra-level route.
 - **ECMP note**: When multiple equal-cost paths exist, the explanation notes the count.
 
-The **OSPF Routing Table** (right-click > Show routing table) also supports explanations: click any route row with a triangle indicator to expand inline derivation steps showing how the route's metric was computed.
+![The per-router routing table: route counts per type, then one row per prefix with its type badge, metric, next hop, area and advertising router](images/ug-14-rib.webp)
+
+The **routing table** (right-click > Show routing table) also supports explanations: click any route row with a triangle indicator to expand inline derivation steps showing how the route's metric was computed. A row that this router advertises itself but is not attached to — an IS-IS Level-1/Level-2 router re-advertises its whole level-1 area in its level-2 LSP — shows no next hop and says so: the real next hop lies in an area outside the selected scope, so the row is the advertisement, not an installed forwarding entry.
 
 ### SPF Tree
 

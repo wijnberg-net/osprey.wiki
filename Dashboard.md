@@ -2,6 +2,8 @@
 
 When you first log in (or when no hierarchy item is selected in the sidebar), you see the **Dashboard** -- a six-card overview of your entire network. The dashboard is the default landing page.
 
+![The dashboard's six cards: Network Health, Active Alerts, Recent Events, Active Incidents, Network at a Glance and Top Utilized Links](images/ug-04-dashboard.webp)
+
 ### Network Health
 Shows system status and counts of key resources.
 

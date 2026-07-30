@@ -150,6 +150,8 @@ See [Alerts & Incidents > Maintenance Windows](Alerts-and-Incidents#maintenance-
 
 Runtime configuration in a tabbed layout with a vertical sidebar for section navigation (Display, Topology, Routing, Retention, Security, Authentication, License). Each tab shows a blue dot when it has unsaved changes. Settings are saved all at once with the **Save** button. The dialog warns you before discarding unsaved changes. A **Reset to Defaults** button at the bottom-left restores all factory defaults.
 
+![System Settings on the Display tab, with the section list on the left and Reset to Defaults, Cancel and Save along the bottom](images/ug-22-system-settings.webp)
+
 #### Display Section
 - **Device Name Format**: How devices are labeled across the UI (events, alerts, incidents, diagnostics). Individual users can override this for the topology canvas via View > Node Labels. IS-IS devices display hostname from TLV 137 (Dynamic Hostname) as the primary label; the name fallback chain is: hostname > router_id > system_id.
   - `hostname` -- SNMP sysName or IS-IS Dynamic Hostname (TLV 137) (default)

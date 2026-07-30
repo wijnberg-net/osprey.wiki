@@ -24,6 +24,8 @@ View the network topology at any historical point:
 6. A blue tint and **TIME TRAVEL** label on the bar indicate you're viewing historical data (amber = simulation).
 7. Click the green **Go Live** button to return to real-time.
 
+![The Time Travel bar: transport controls, playback speed, time-window buttons, the snapshot scrubber with one dot per snapshot, the selected timestamp and the Go Live button](images/ug-19-timetravel.webp)
+
 Keyboard shortcuts while in Time Travel mode: `Space` (play/pause), `Left arrow` (step backward), `Right arrow` (step forward).
 
 Time travel uses hash-deduplicated per-area JSONB snapshots, so only actual changes consume storage.
@@ -139,6 +141,9 @@ Simulation supports saving mutation sets as named scenarios for reuse, via the *
 1. Click the **gear button** in the bottom bar (or Tools > Simulation).
 2. Right-click a core link and select **Simulate Failure**.
 3. Open the **Impact** tab to see traffic redistribution and which devices become isolated.
+
+   ![The simulation panel's Impact tab after failing one backbone link, listing the affected links and their before/after utilization](images/ug-18-simulation.webp)
+
 4. Open the **Paths** tab to compare original vs. new path costs for affected device pairs.
 5. Right-click another link and select **Change Cost...** to test a traffic engineering adjustment.
 6. Open the **Assessment** tab to run a batch analysis of all links and identify the most critical failure points.

@@ -133,11 +133,11 @@ Data source: `GET /api/v1/l2-neighbors/network/{networkID}`. Requires L2 enrichm
 #### LSDB Browser
 **Reports > Routing > LSDB Browser**
 
-A raw view of the link-state database. This is a specialized panel (not a standard table). The content adapts based on whether you are viewing an OSPF or IS-IS protocol instance.
+A raw view of the OSPF link-state database, in 6 tabs: Router (Type 1), Network (Type 2), Summary (Type 3), ASBR (Type 4), External (Type 5), NSSA (Type 7).
 
-**OSPF mode** (6 tabs): Router (Type 1), Network (Type 2), Summary (Type 3), ASBR (Type 4), External (Type 5), NSSA (Type 7).
+![The LSDB Browser on its Router tab: one row per LSA with router ID, hostname, ABR and ASBR flags, link count, age, sequence number and checksum](images/ug-13-lsdb.webp)
 
-**IS-IS mode**: Shows LSP entries organized by level. Each LSP row displays: System ID, LSP number, sequence number, remaining lifetime, and flags (overload bit, attached bit). Expandable rows show decoded TLV contents.
+The browser is **OSPF-only**. On an IS-IS-only selection the menu entry is disabled with the tooltip "OSPF only — IS-IS uses LSPs, not LSAs"; IS-IS state you would look for here lives elsewhere: overload/attached flags and per-level membership in the Node Detail Panel, adjacencies and timers in the link details. For automation, `GET /api/v1/isis-lsdb` returns raw IS-IS LSP *headers* (sequence number, remaining lifetime, overload/attached bits) — populated only where a GRE IS-IS recorder receives LSPs; it has no browser UI.
 
 Common features:
 - **Summary badges**: Each tab header shows a count badge with the number of LSAs/LSPs of that type.
@@ -164,7 +164,9 @@ Shows IGP adjacencies (OSPF or IS-IS) per device. Also accessible via right-clic
 
 Lists stub networks from the IGP LSDB (OSPF connected subnets and IS-IS IP reachability prefixes). This report is IGP-only — for BGP prefixes/routes, use the **BGP Routes** report. CSV export filename: `prefixes.csv`.
 
-Columns: Network, Cost, Router, First Seen, Last Seen.
+Columns: Network, Cost, Router, Area, First Seen, Last Seen.
+
+The header shows the row count and, when they differ, the number of **unique prefixes**. Both are true at once: the same prefix legitimately appears once per area whose LSDB carries it — an IS-IS L2 backbone re-carries every L1 prefix propagated into it, so a network-scoped list over an L1/L2 domain holds more rows than prefixes. The Area column says which LSDB each row came from.
 
 #### Inter-Area Routes
 **Reports > Routing > Inter-Area Routes**
@@ -318,6 +320,8 @@ Identifies network reliability risks using graph theory, displayed in 2 tabs:
 
 - **Articulation Points**: Devices whose failure would partition the network. Shows how many disconnected segments would result.
 - **Bridge Links**: Links whose failure would partition the network.
+
+![The Single Points of Failure report: how many devices and links were analysed, then the articulation points with the number of components each would leave behind](images/ug-15-spof.webp)
 
 Severity levels: critical (red) for high-impact SPOFs affecting 3+ segments, warning (yellow) for lower impact (2 segments). Results are sorted by impact descending. Click any finding to highlight it on the canvas. Device names respect the system-wide display name mode setting. CSV export filename: `spof-report.csv`.
 
