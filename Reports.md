@@ -145,7 +145,9 @@ Common features:
 - **Search filter**: Filter by advertising router/system ID, link ID, or content.
 - **Auto-refresh toggle**: Enable to automatically refresh the LSDB view every 30 seconds when topology updates occur. A manual **Refresh** button is also available.
 
-> **Note**: Live LSDB header fields (Age, Sequence Number, Checksum, Options) are persisted by the engine from collector snapshots. If these fields are not yet available (e.g., on fresh installations), a notice is displayed in the summary bar.
+> **Note**: Age, Sequence Number and Checksum are live protocol header fields. They exist only where a GRE collector received the LSA over a real adjacency (the engine persists them); an LSDB reconstructed from SNMP walks has the LSA contents but no live headers. Where headers exist, the browser shows them as **Age / Seq# / Cksum** columns, with partial coverage disclosed as a count ("live LSA headers on X of Y shown"); where none exist, the summary bar states "(LSAge, SeqNo, Checksum not available)" instead of rendering zeroes that would look like freshly flooded LSAs.
+
+The browser follows the [Time Travel](Tools#time-travel) clock: at a historical time, topology and route LSAs reconstruct as of that moment, and the view refetches when you move the clock. Header metadata is not historized — a banner states that age/seq/checksum keep live values.
 
 #### Neighbor Table
 **Reports > Routing > Neighbor Table**
@@ -211,6 +213,7 @@ Searches the BGP best-path table (engine-computed from BMP data). Supports three
 | Column | Description |
 |--------|-------------|
 | Prefix | BGP route prefix (CIDR notation) |
+| On router | The selecting router — every BMP-monitored router computes its own best path, so the same prefix appears once per router. Essential with redundant route reflectors, which can legitimately pick different winners |
 | Next Hop | BGP next-hop IP address |
 | AS Path | Full AS path string |
 | Origin AS | Originating ASN |
@@ -224,6 +227,12 @@ Searches the BGP best-path table (engine-computed from BMP data). Supports three
 - **CSV export**: Download filtered data as `bgp-routes.csv`.
 
 > **Tip**: ECMP count > 1 means multiple BGP next-hops had equal LOCAL_PREF, AS path length, origin, MED (for same-origin AS), and IGP cost. This is useful for verifying load-balancing behavior.
+
+##### Per-Peer Received Paths
+
+The best path is the winner; the table can also show the candidates it beat. A route whose selecting router received more than one path for the prefix carries a **chevron** ("Show N paths"). Expanding it loads the received paths inline, one row per peer: a **BEST**/alt marker, next hop, AS path, origin AS, LOCAL_PREF, MED, the peer that sent it (IP, with router ID in parentheses when it differs), the IGP metric to the next hop, and communities (regular | extended | large, hover for the full string). This is `show ip bgp <prefix>` for that router, read from BMP.
+
+The expansion follows the time-travel clock. At a historical time it serves the candidates recorded then, which requires a BMP target recording **full** history (`history_mode: "full"`) for the AS — without it no candidates were recorded at that time, the path count reads 0 and rows offer no expansion.
 
 ##### BGP Change Replay
 

@@ -34,7 +34,7 @@ Three independent toggles (can be combined):
 | By Utilization | Heatmap based on SNMP traffic data (green 0% to yellow 50% to red 100%) |
 | Uncolor | All nodes/links use default neutral styling |
 
-Utilization coloring requires SNMP targets to be configured and polling. It auto-refreshes every 15 seconds.
+Utilization coloring requires SNMP targets to be configured and polling. It auto-refreshes every 15 seconds. In time travel it is unavailable: the canvas drops the coloring entirely rather than painting live rates onto a historical topology — blank means *not available at that time*, not zero traffic.
 
 ### Themes
 

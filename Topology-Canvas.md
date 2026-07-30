@@ -146,3 +146,5 @@ When viewing large multi-area topologies, Osprey can display an aggregated "clou
 - Full keyboard navigation: Tab through clouds, Enter to expand/collapse, Space to open panel, Escape to collapse all, Arrow keys to navigate between clouds.
 - Screen reader accessible with ARIA labels: "Area {label}, {count} devices, health {status}, {n} alerts".
 - Focus indicators appear as visible borders around the focused cloud.
+
+**In time travel:** the overview reconstructs at the selected time — device and link counts, ABR detection and virtual-link edges come from each area's topology snapshot at that moment, and alert/incident counts follow their validity windows (an alert resolved since then counts again; one raised later does not). An area with no snapshot at the selected time reads as empty: it did not exist yet.

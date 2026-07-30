@@ -35,6 +35,13 @@ When time travel is active, the **Node Detail Panel** and **Link Detail Panel** 
 - The Events section filters to ±1 hour around the playback timestamp.
 - Utilization charts show a vertical highlight marker at the playback time.
 
+**What time travel does not reconstruct.** A few things have no history, and the product shows their absence instead of dressing live data as historical:
+
+- **Utilization coloring switches off.** View > Color > By Utilization drops its colors at a historical time — the canvas deliberately does not paint today's traffic onto yesterday's topology. Blank means *not available at this time*, not *no traffic*. Per-link utilization history is still available in the Link Detail Panel's charts, with the playback marker.
+- **LSA header metadata stays live.** The LSDB browser reconstructs LSAs and routes as of the selected time, but age/sequence/checksum have no history; a banner in the browser says they keep live values.
+- **Some path evidence is live.** A stitched multi-domain path at a historical time rebuilds its chain from recorded session and RIB history, and names any evidence that is not historized (L2/port annotations, router-id-resolved entries) as explanation steps — see [Multi-Domain Paths](Device-and-Link-Inspection#multi-domain-paths-bgp-stitched).
+- **Per-peer BGP detail needs full recording.** Peer-failure assessment, hot-potato analysis and per-peer path expansion at a historical time gate on a BMP target having recorded `full` history for the scope; without it they state the missing recording instead of approximating.
+
 **Combined with Simulation:** Time Travel and Simulation can be used simultaneously. Activate time-travel from within simulation (clock icon in the simulation bar) or enter simulation from within time-travel (gear icon in the time-travel bar) — both entries sit next to the Go Live button, and your playback position carries over in both directions (entering simulation keeps the timeline where you were; exiting simulation returns the solo time-travel bar to the same position). Both modes then merge into a single combined bar: an amber SIMULATION + blue TIME TRAVEL context ribbon above the playback controls. Advancing through snapshots during playback automatically re-evaluates SPF with the current mutations applied to each historical snapshot (debounced at 500ms for fast playback). The **Go Live** split-button exits both modes at once; its dropdown offers **Exit Time Travel** (stay in simulation) and **Exit Simulation** (stay in time travel).
 
 ### Refresh DNS
