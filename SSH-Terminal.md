@@ -36,6 +36,8 @@ When `OSPREY_ENCRYPTION_KEY` is configured, session recordings are encrypted at 
 **Admin > Device Sessions**
 
 Browse all SSH sessions with:
-- User, Target Device, Connected/Disconnected timestamps, Duration, IP Address
-- Terminal-style log viewer for recorded sessions
-- Search and CSV export
+- Device, Protocol, User, Client IP, Started, Duration, and bytes sent/received
+- Terminal-style log viewer for recorded sessions (click a row, or **View Log**)
+- Filter by protocol, and search across device name, router ID and user
+
+The **Device** column shows the device's hostname; when none was recorded it falls back to the router ID, shown dimmed. **User** is the Osprey account that opened the session — it reflects the account's current name, so renaming a user also changes it on their earlier sessions.
