@@ -130,7 +130,7 @@ SNMP discovery polls routers via SNMPv2c or v3 to walk the link-state database M
 
 Osprey polls each discovered router at a **reachable management address** (a probe-confirmed loopback), not at its OSPF router-id — so discovery and the multi-area crawl also work on fabrics whose management plane is **IPv6-only**, where the IPv4-looking router-id is not routable. When OSPFv2 and OSPFv3 both run on a dual-stack network, you can point an OSPFv2 **and** an OSPFv3 recorder at the **same** seed address; they are tracked as distinct recorders and each reuses whichever address family is actually reachable.
 
-> **EIGRP (passive, Cisco-only)**: EIGRP has no link-state database to join, so Osprey reads it read-only from the `CISCO-EIGRP-MIB`. You add an **EIGRP recorder** the same way as any other: pick EIGRP as the protocol, give it one or more **seed devices** (one address per line — a single recorder carries the whole list) with SNMP credentials, and choose whether it records one EIGRP AS or every AS it finds. Address families are never a choice: one recorder always records **both IPv4 and IPv6** — the MIB tags each row's family and Osprey files every discovered (AS, family) combination as its own instance. On a network with nothing but EIGRP the seeds are also how the devices come to exist: the recorder creates them and files them under its own network. Recording is deliberate — a device is not probed for EIGRP until a recorder covers it — and the recorder also decides where the result lands in your hierarchy. Behind the scenes nothing is tunnelled and no session is formed: the SNMP poller does the reading. Where a device runs EIGRP, its detail drawer gains an **EIGRP** tab listing the adjacencies (local port, peer address for IPv4 and IPv6, AS, VRF, hold/SRTT/RTO, uptime) and the EIGRP-enabled interfaces (hello, peer count, mean SRTT). Where both ends of an adjacency are known, the link is also drawn on the topology canvas like any other IGP's, and picks up topology diff, history, live updates and the exports along with it. EIGRP links carry no cost — the composite metric describes a whole path, not a single hop — so they are deliberately never used for shortest-path calculation: use the observed path view, which follows the routers' own forwarding decisions. In the **RIB view** the router's observed EIGRP routes appear alongside everything else — `D` for internal routes, `D EX` for redistributed ones — and take part in the same administrative-distance selection (90/170 by default, configurable under Admin › Settings); the metric shown is the feasible distance the router itself computed. Because EIGRP has no areas, the sidebar files an instance under a single row simply named **Topology**. On link details and hover cards, though, each EIGRP entry identifies itself by what actually distinguishes it: **AS number and address family** — `AS 100 (v4)` — so a link carrying several EIGRP autonomous systems dual-stack shows four distinct entries rather than four identical "Topology" rows. And where an EIGRP adjacency shares a wire with an IS-IS or OSPF link, the canvas draws **one merged link** with a tab per protocol, exactly like the other multi-protocol merges.
+> **EIGRP (passive, Cisco-only)**: EIGRP has no link-state database to join, so Osprey reads it read-only from the `CISCO-EIGRP-MIB`. You add an **EIGRP recorder** the same way as any other: pick EIGRP as the protocol, give it one or more **seed devices** (one address per line — a single recorder carries the whole list) with SNMP credentials, and choose whether it records one EIGRP AS or every AS it finds. Address families are never a choice: one recorder always records **both IPv4 and IPv6** — the MIB tags each row's family and Osprey files every discovered (AS, family) combination as its own instance. On a network with nothing but EIGRP the seeds are also how the devices come to exist: the recorder creates them and files them under its own network. Recording is deliberate — a device is not probed for EIGRP until a recorder covers it — and the recorder also decides where the result lands in your hierarchy. Behind the scenes nothing is tunnelled and no session is formed: the SNMP poller does the reading. Where a device runs EIGRP, its detail drawer gains an **EIGRP** tab listing the adjacencies (local port, peer address for IPv4 and IPv6, AS, VRF, hold/SRTT/RTO, uptime) and the EIGRP-enabled interfaces (hello, peer count, mean SRTT). Where both ends of an adjacency are known, the link is also drawn on the topology canvas like any other IGP's, and picks up topology diff, history, live updates and the exports along with it. EIGRP links carry no cost — the composite metric describes a whole path, not a single hop — so they are deliberately never used for shortest-path calculation: use the observed path view, which follows the routers' own forwarding decisions. In the **RIB view** the router's observed EIGRP routes appear alongside everything else — `D` for internal routes, `D EX` for redistributed ones — and take part in the same administrative-distance selection (90/170 by default, configurable under Admin › Settings); the metric shown is the router's own current computed distance (falling back to the DUAL feasible distance on data collected before the distance columns existed). Because EIGRP has no areas, the sidebar files an instance under a single row simply named **Topology**. On link details and hover cards, though, each EIGRP entry identifies itself by what actually distinguishes it: **AS number and address family** — `AS 100 (v4)` — so a link carrying several EIGRP autonomous systems dual-stack shows four distinct entries rather than four identical "Topology" rows. And where an EIGRP adjacency shares a wire with an IS-IS or OSPF link, the canvas draws **one merged link** with a tab per protocol, exactly like the other multi-protocol merges.
 
 1. Open the Tunnel Quick-Add dialog by either:
    - Hovering over a **Protocol Instance** in the sidebar, clicking **+**, and selecting **Add Area**.
@@ -142,27 +142,159 @@ Osprey polls each discovered router at a **reachable management address** (a pro
    - **v3**: Username, auth protocol (MD5/SHA), auth password, privacy protocol (DES/AES), privacy password
 5. Optionally configure:
    - **Poll Interval**: How often to poll (in seconds).
-   - **Crawl ABRs/L1L2**: Enable BFS crawl to automatically discover IGP neighbors and build the full topology from a single seed device. For IS-IS, a single seed discovers **every L1 area of the domain** — not just the seed's own — by crawling one reachable L1L2 ABR per remaining area.
+   - **Crawl ABRs/L1L2**: Enable BFS crawl to automatically discover IGP neighbors and build the full topology from a single seed device. An OSPF crawl creates a scoped child for each discovered area and then turns the parent into a single-area recorder. For IS-IS, the legacy crawl stays multi-level unless the separate bootstrap lifecycle below is enabled.
+   - **Bootstrap strict per-area recorders** (IS-IS only, shown after enabling multi-level crawl): persistently opts this parent into the controlled handoff described below. The server-side kill switch must also be enabled; selecting this checkbox alone changes nothing.
 6. If creating a new area, enter the area ID. (No area type is asked here — SNMP discovery forms no adjacency, so the area type does not affect it.)
 7. Click **Create**.
+
+For an IS-IS recorder with **Crawl ABRs/L1L2 disabled**, the selected area is a hard
+boundary. A Level 2 recorder reads and publishes only the shared Level 2 database. A
+Level 1 recorder reads only Level 1 and verifies that the router's advertised area address
+matches the selected area exactly; a mismatch leaves the last complete topology in place
+and marks the recorder source degraded. A crawler remains the explicit multi-area mode.
+
+#### IS-IS bootstrap to strict per-area recorders
+
+An IS-IS multi-level crawler is intended to discover the domain and initialize durable
+recorders, not remain the sole source for every L1 area forever. The optional bootstrap
+lifecycle replaces one broad parent with one strict SNMP-LSDB recorder per canonical
+scope: the original parent becomes Level 2-only and each L1 area receives its own
+recorder. GRE and BGP-LS sources may still cover the same area; they are independent
+acquisition methods and do not count as SNMP child acknowledgements.
+
+Bootstrap is deliberately default-off and requires both controls:
+
+1. Set `snmp.isis_bootstrap_enabled: true` in `/etc/osprey/osprey.yaml`, then restart
+   `osprey-collector-manager`. This setting is read once at process start and is the global
+   kill switch.
+2. Edit one enabled IS-IS Level 2 SNMP parent, keep **Crawl multi-level** enabled, and check
+   **Bootstrap strict per-area recorders**. Existing collectors without this explicit
+   per-parent opt-in never change behavior during an upgrade.
+
+The parent card shows the current phase:
+
+- **Discovering areas** -- derive every expected L1 scope from the complete Level 2
+  topology and find a probe-confirmed target. An area without a usable target remains a
+  visible blocker; it is never silently omitted.
+- **Provisioning recorders** -- adopt an existing strict operator recorder where one
+  exactly matches the scope, otherwise create a managed child with inherited credentials.
+- **Awaiting snapshots** -- show acknowledged/desired counts and the exact areas still
+  waiting. The parent continues publishing the complete multi-level topology throughout
+  this phase.
+- **Complete** -- only after every exact child config version has published a scoped
+  snapshot that the engine persisted. One database transaction then makes the parent
+  Level 2-only, removes its cross-area claims, transfers generated children to operator
+  ownership, records completion, and audits the handoff.
+
+Before handoff, generated child cards carry a **Managed** badge; its tooltip and the card's
+**Diagnostics** section identify ownership as **IS-IS bootstrap (read-only)**. Edit,
+toggle, and delete controls are intentionally absent while the parent still owns the
+generation. After the atomic handoff, those cards change to **Auto-created**, with
+**Created by IS-IS bootstrap; operator-managed** in Diagnostics, and normal edit, toggle,
+and delete controls return. Target, credentials, polling, and description are editable;
+the generated name, database home area, complete hierarchy placement, discovery mode,
+strict `crawl_abrs=false` role, and audit provenance remain immutable so the deterministic
+identity cannot drift.
+
+Each SNMP-LSDB recorder card presents process state and effective freshness on one line,
+then area verification independently on the next line:
+
+- **Verified** -- the source most recently supplied a complete baseline, or a stable SPF
+  check proved that baseline still current.
+- **Pending** -- a new or changed source has not supplied a complete baseline yet.
+- **Unreachable** -- the source cannot currently be polled.
+- **Incomplete LSDB** -- a walk ended but failed the summary/TLV integrity checks. The
+  partial result is rejected and cannot remove topology.
+
+The verification line uses human labels such as **Complete snapshot** and **SPF unchanged**.
+Its count is protocol-specific: OSPF reports **LSAs**, while IS-IS reports **LSPs**; those
+figures are not directly comparable. The compact card also combines SNMP version, poll
+cadence, and evidence. Expand **Diagnostics** for the generated recorder name, separate
+data and verification timestamps, the stable backend reason code, and protocol details.
+
+For a verified IS-IS SNMP recorder, the stale indicator uses the newest successful data
+or verification timestamp. This prevents the intentionally debounced data timestamp from
+briefly showing a healthy 60-second recorder as stale at exactly two minutes; a pending,
+unreachable, or incomplete verdict still takes precedence immediately.
+
+Prometheus exposes the same facts on the collector-manager endpoint (port 9091):
+`osprey_snmp_isis_area_verification` is a one-hot current verdict per collector and area,
+and `osprey_snmp_isis_bootstrap_areas` reports the active parent's desired and acknowledged
+counts. The latter returns to zero after handoff; durable completion remains on the parent
+card and in the audit log.
+
+For unreachable or incomplete sources, Osprey retains the last complete topology and
+keeps its destructive stale sweep inhibited while the enabled recorder runtime still
+holds that baseline. `Last verified` therefore stops advancing even though retained
+ownership continues. This is deliberate data protection, not proof that the source is
+healthy. It also means an enabled but permanently blind recorder continues to suppress a
+covering BGP-LS projection: there is no automatic BGP-LS failover on verification loss,
+because repeated adopt/withdraw cycles can destroy ownership continuity. Restore polling,
+disable the relevant operator-owned recorder after handoff, or remove the source
+deliberately.
+
+To cancel **before** handoff, clear the parent's bootstrap checkbox, or turn off the global
+switch and restart `osprey-collector-manager`. The parent remains broad. Children already
+created remain enabled and read-only for inspection; no topology, history, or layout is
+deleted.
+
+To roll back **after** handoff on the same binary:
+
+1. Turn off the global switch and restart `osprey-collector-manager` so another handoff
+   cannot race the rollback.
+2. Edit the original parent and enable multi-level crawl again. Record the UTC start time.
+3. Wait for one complete parent crawl and verify fresh parent snapshot coverage for every
+   expected Level 1 area and Level 2. Do not infer this from a green process dot; verify
+   the area coverage timestamps are later than the rollback start.
+4. Disable the **Auto-created** L1 recorders through their normal pause controls. Leave the
+   hierarchy and topology tables untouched.
+5. Confirm every L1 child is stopped and the broad parent remains verified across all
+   scopes.
+
+The manager stops those rows within its normal reconciliation interval. Keep them instead
+of deleting them when rollback may be temporary: their deterministic identity and handoff
+audit trail remain available, and re-enabling them is then an explicit operator action.
+
+Never downgrade to a binary from before strict IS-IS scoping while L1 children are
+enabled. An old L1L2 child can publish Level 2 again and create duplicate ownership. The
+same rollback sequence is a hard downgrade precondition: broad parent healthy first,
+L1 children disabled second, package downgrade last. Take a database backup and
+retain the original encryption key before any rollback or downgrade.
 
 > **Tip**: Credential Profiles let you save named SNMP credential templates for reuse across multiple collectors and SNMP targets. Create them under **Admin > Monitoring > Credential Profiles**.
 
 ### Collector Status
 
-Each collector shows a colored status dot next to its area in the sidebar:
+Each area shows one aggregated status dot. Click its right-aligned acquisition-method label
+(**GRE**, **SNMP**, or **BGP-LS**) to open the management block and see every recorder:
 - **Green (running)**: Actively discovering topology and receiving data.
 - **Blue pulsing (discovering)**: SNMP collector is actively crawling/discovering neighbors.
 - **Yellow pulsing (starting)**: Initializing GRE tunnel or SNMP session.
 - **Gray pulsing (pending)**: Configuration saved but not yet picked up by the collector-manager.
 - **Gray solid (stopped)**: Disabled by user.
-- **Red (error)**: Failed -- hover over the status dot to see the collector name and status. Click the area to expand and view the full error message.
+- **Red (error)**: Failed -- open the management block to see the collector and full error.
+- **Yellow (unreachable/incomplete)**: The process may still be running, but this area's
+  source verification failed. The card distinguishes an unreachable source from an
+  incomplete LSDB; its Diagnostics section preserves the stable backend reason code.
 
-Hover over an area with a collector to reveal action icons:
+For operator-managed collectors, admins use the actions in the expanded management block:
 - **Edit** (pencil icon): Modify the collector configuration. Changes increment the config version, causing the collector-manager to automatically restart the collector with the new settings.
 - **Toggle** (pause/play icon): Enable or disable the collector. The collector-manager handles start/stop within 10 seconds.
+- **Delete** (trash icon): Remove the collector after confirmation.
 
-> **Tip**: When multiple collectors exist on the same area (e.g., both GRE and SNMP), each shows its own status dot. Click the area to expand and see details for each collector individually.
+Active, pre-handoff IS-IS bootstrap children show no actions. Completed Auto-created
+children are operator-managed and show the normal actions. A covering recorder homed in
+another area is informational/read-only here; manage it from its home area.
+
+To decommission an IS-IS L1 area recorder, disable its Auto-created child first and verify
+that the recorder stops. This ends its homed feeder ownership and BGP-LS suppression; it
+does not delete the area, topology history, layouts, or hierarchy. Delete the recorder
+config separately only if its audit row is no longer useful, and remove the hierarchy—if
+desired—through the guarded hierarchy delete flow.
+
+> **Tip**: When multiple collectors exist on the same area (for example GRE plus SNMP),
+> the area dot summarizes them while the expanded block preserves each source's exact
+> state and evidence.
 
 ### SNMP Traffic Monitoring
 
@@ -172,7 +304,7 @@ Set up SNMP targets under **Admin > Monitoring > SNMP Targets**:
 
 1. Click **Add Target**.
 2. Enter the device management IP and SNMP credentials (or select a credential profile).
-3. The SNMP poller begins collecting interface counters at the configured interval (default 5 minutes, configurable in **Admin > System Settings > SNMP**).
+3. The SNMP poller begins collecting interface counters at the configured interval (default 5 minutes). Open the network's **Enrichment** panel from its sidebar row, then use **Advanced > Counter poll interval**.
 
 ![The SNMP Targets manager listing each polled device with its IP, SNMP version, interval, last poll and enable toggle](images/ug-05-snmp-targets.webp)
 
@@ -203,13 +335,13 @@ Osprey discovers Layer 2 adjacencies via SNMP walks of the LLDP-MIB (IEEE 802.1A
 
 **Configuration:**
 
-L2 discovery is configured per network in the network's **Enrichment panel** (and via the tri-state toggles in the network edit form -- see [Per-Network L2 Configuration](#per-network-l2-configuration) below):
+L2 discovery is configured per network in the network's **Enrichment panel** (and via the ON/OFF toggles in the network edit form -- see [Per-Network L2 Configuration](#per-network-l2-configuration) below):
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| L2 Enrichment | off | Master toggle for LLDP/CDP neighbor discovery on monitored routers |
+| L2 Discovery | on | Master toggle for LLDP/CDP neighbor discovery on monitored routers |
 | Switch Crawling | off | BFS crawl to discover neighboring switches via LLDP/CDP. Phones, APs, and endpoints are excluded. |
-| Crawl Interval (minutes) | 360 | How often the L2 crawler runs (6 hours) |
+| Crawl Interval (hours) | 6 | How often the L2 crawler runs |
 | Max Crawl Depth | 3 | Maximum BFS hop depth from nearest OSPF router seed |
 | Neighbor Expiry (hours) | 72 | Hours before unseen neighbors are pruned (3 days) |
 
@@ -256,29 +388,24 @@ The L2 toggle button in the toolbar renders discovered switches and L2 adjacenci
 
 ### Per-Network L2 Configuration
 
-Each network can override the global L2 discovery settings. This is useful when different networks require different SNMP credentials, or when you want L2 discovery enabled for some networks but not others.
+L2 discovery is configured directly per network. This lets different networks use different SNMP credentials and discovery behavior without a global L2 setting.
 
-**Configuring per-network overrides:**
+**Configuring a network:**
 
-1. In the sidebar, click on a network name to expand it, then click the **pencil icon** to edit.
-2. Below the name and description fields, the **L2 Configuration** section appears (admin only).
-3. Each toggle uses a **tri-state cycle**: click to cycle through **ON**, **OFF**, and **Default**:
-   - **ON** (green) -- explicitly enabled for this network, regardless of the global setting.
-   - **OFF** (red) -- explicitly disabled for this network, regardless of the global setting.
-   - **Default** (gray) -- inherits from the global system setting. Shows "Default (on)" or "Default (off)" to indicate the effective value.
+1. Open the network's **Enrichment panel** from its row in the sidebar.
+2. Use the **L2 Discovery** and **Switch Crawling** cards to enable or disable each capability and set its interval. These are direct **ON/OFF** settings; there is no global inheritance state.
+3. Select the primary and optional fallback credential profile. Administrative changes require the `admin` role.
 
-**Available per-network overrides:**
+**Available per-network settings:**
 
 | Setting | Description |
 |---------|-------------|
-| LLDP/CDP Enrichment | Override the global L2 enrichment toggle for this network |
-| Switch Crawling | Override the global switch crawl toggle for this network |
-| Primary Credential | SNMP credential profile for L2 crawling in this network (overrides the global default) |
-| Fallback Credential | Fallback credential profile for this network (overrides the global fallback) |
+| L2 Discovery | Enable or disable LLDP/CDP enrichment for this network |
+| Switch Crawling | Enable or disable breadth-first L2 switch crawling for this network |
+| Primary Credential | SNMP credential profile used for this network |
+| Fallback Credential | Optional profile tried when the primary credentials fail |
 
-The credential profile selectors appear only when credential profiles have been created (see **Admin > SNMP Credential Profiles**). When set to "Global default", the network uses whatever profile is configured in the global SNMP settings.
-
-**Precedence:** Per-network settings always take priority over global system settings. When a per-network toggle is set to Default (null), the SNMP poller falls back to the global `l2.enrichment_enabled` and `l2.crawl_enabled` system settings.
+Create and manage profiles under **Admin > Monitoring > Credential Profiles**. The selectors offer **None** and the named profiles; **None** means no credential profile is selected for that slot.
 
 **L2 data management:**
 
@@ -363,7 +490,7 @@ The target's status indicator in the sidebar changes:
 - **Connected** (green) -- BMP session established, receiving data
 - **Error** (red) -- Connection failed (check router config, firewall, port 11019)
 
-Once connected, BGP peers appear within seconds. Routes populate as the initial RIB dump completes (End-of-RIB marker). Right-click a BMP target in the sidebar to view its peers or routes directly.
+Once connected, BGP peers appear within seconds and routes populate as Route Monitoring messages arrive. An End-of-RIB marker is available only for source/RIB-mode combinations that define and export one; do not treat its absence as proof that no routes were received. Right-click a BMP target in the sidebar to view its peers or routes directly.
 
 **Step 4 -- View BGP data:**
 
@@ -381,6 +508,33 @@ The only requirement is on the router side: the BMP-exporting router must actual
 
 Each BMP target has an EVPN route budget (`max_evpn_routes`, API-configurable per target). If a target exceeds it, additional routes are dropped (withdrawals still process) and the EVPN panel shows the instance data as **truncated** -- never silently incomplete.
 
+#### BGP-LS Topology Export (two ways in)
+
+BGP-LS (RFC 9552) lets a router export its entire IGP link-state database — nodes, links, prefixes — over BGP. It reaches networks where a GRE recorder is not an option, at a cost the product is explicit about: **BGP-LS delivers a router's re-expression of its database, not the database itself**. No LSA/LSP headers travel with it, so the LSDB Browser remains a recorder feature, and everything BGP-LS-derived is labelled with its own evidence class (*router exported*).
+
+Osprey accepts BGP-LS in two independent ways:
+
+- **Via BMP.** If a router already has a BGP-LS peering (for a PCE or controller) and mirrors it over BMP, tick **"Ingest BGP-LS from this target"** on the BMP target's form. Nothing else changes on the router.
+- **Direct peering — Osprey as a receive-only peer.** No BMP mirror? Add a **BGP-LS peer** — via **+** on the BGP instance in the sidebar (where it then lists beside the BMP targets), or open **Reports > Routing > BGP-LS...** and select the **Sources** tab. Osprey dials the router's port 179 from an ephemeral port (nothing listens on Osprey's side, so no firewall inbound rule and no passive-transport config on the router), speaks OPEN and KEEPALIVE, and can structurally never send a route — the code that would serialise an UPDATE does not exist. On the router: enable `distribute link-state` and activate the link-state address family towards Osprey's peering.
+
+Each source carries an object budget (`max_bgpls_nlri`). Over budget, Osprey **refuses the whole scope** instead of showing part of it — a partial topology is a wrong topology, indistinguishable from export policy. The refusal appears in the BGP-LS panel with its reason and clears when a fresh session's dump fits; the affected areas empty out honestly rather than freezing a half-graph.
+
+The same refusal covers anything else that loses objects on the way in: an ingest queue that filled up, a message-bus failure, a BMP message that would not parse, or link-state advertisements that failed RFC 9552 validation. The panel names which one, because they call for different responses — a dropped batch recovers on its own at the next session, a malformed advertisement points at the exporter. What they have in common is that Osprey would otherwise be drawing a graph with a hole in it and no way to tell.
+
+**A topology is never drawn while its initial dump is still growing.** A router announces its link-state database over many messages, so Osprey keeps the previous picture until it observes End-of-RIB or the dump has been quiet for the configured window. Several real exporters omit the marker: by default Osprey then opens the new picture without deleting anything merely because it was absent, and records **completion inferred from quiet** on that source. For BMP Adj-RIB modes this note identifies the exporter's RFC 7854 defect; for BMP Loc-RIB, RFC 9069 defines no completion marker; for a direct BGP-LS peer it simply records that EoR was not observed. This is provenance, not an object-loss refusal. Enable **Require observed End-of-RIB** on an individual BMP target or direct peer when strict behavior is required; that keeps the previous topology until a real marker arrives.
+
+**What you see on the canvas.** A BGP-LS source's topology projects into the normal model automatically: its areas appear in the sidebar wearing a **BGP-LS** chip (one label for both — the Sources tab shows which feeds it), and its routers, links and prefixes work everywhere recorder-fed topology works — canvas, SPF views, path answers, simulation, reports. Three honesty rules ride along:
+
+- **A recorder wins.** If an area is already fed by an enabled GRE or SNMP recorder, the BGP-LS projection stands down for that area (the recorder reads the routing protocol itself — stronger evidence). Disable the recorder and the projection takes over on its own; re-enable it and the projection withdraws again. Nothing to configure.
+- **Paths say what they stand on.** A path answer that crosses BGP-LS-fed areas carries an explanation step naming them: the topology there is a router's re-expression of its database (*router exported*), so interface and DR identities are reconstructions. On cross-AS paths the note appears per segment.
+- **The LSDB Browser stays honest.** For scopes reached over BGP-LS only, the LSDB Browser is greyed out with the reason — BGP-LS carries derived topology, no LSA headers. Every other report keeps working. Area detail also notes that stub/NSSA area types shown for such areas are your declaration (set them on the area in the sidebar): BGP-LS does not signal them.
+
+Projected routers arrive enrichment-ready: each gets a **management-address candidate** selected by the same per-protocol ladder the recorders use (loopback → unique host route → interface address → router-id, with the source rung shown so an unverified router-id is visible), so SNMP enrichment and DNS naming work on BGP-LS-fed devices exactly as on recorded ones. **Segment-routing data travels too**: an IS-IS domain's SRGB/SRLB, node MSD, prefix SIDs and adjacency SIDs land in the same SR inventory the IS-IS recorder fills. And when an exporter sends a malformed BGP-LS attribute, the panel says **attr discarded** instead of plain *withheld* — a broken exporter is worth distinguishing from a policy choice to send nothing; either way Osprey never renders a link with invented metrics.
+
+The managed collector rows the projection publishes under are visible but read-only, shown under the source's own name (**BGP-LS · \<target/peer name\>**) — configure everything on the BMP target or the BGP-LS peer; deleting the source withdraws its projection and removes the row automatically.
+
+Two practical notes. The peer form places the peer with autonomous-system and routing-domain selectors and carries the session's hold time (0 = no keepalives) and the object budget; peer management is available to engineers and administrators. And **projected routers count toward your licence node limit** like any discovered device (only Osprey's own recorder probes are exempt) — a BGP-LS source exporting a large domain can fill an evaluation licence (32 nodes) in one dump.
+
 ### MPLS Discovery (TE Tunnels, L3VPNs & L2VPN Pseudowires)
 
 Osprey discovers MPLS state from the routers over SNMP, inside the normal poll cycle — no extra service and no router configuration beyond SNMP access:
@@ -389,13 +543,14 @@ Osprey discovers MPLS state from the routers over SNMP, inside the normal poll c
 - **L3VPNs** (RFC 4364 / RFC 4382, `MPLS-L3VPN-STD-MIB`): per-PE VRFs with their route-targets, rolled up server-side into L3VPNs (a route-target equivalence class), classified **full-mesh** or **hub-and-spoke** with per-site hub/spoke roles.
 - **L2VPN pseudowires** (RFC 3985 / RFC 5601, `PW-STD-MIB` — with automatic fallback to the pre-standard `CISCO-IETF-PW-MIB` that IOS/IOS-XE actually implement): every pseudowire with its peer, attachment-circuit name, and per-end status, rolled up server-side into **VPWS wires** (point-to-point, both ends mutually paired) and **VPLS instances** (multipoint, classified from mesh evidence — never guessed).
 
-**Discovery mode** — the **MPLS Discovery** card in the network's **Enrichment panel** (open it from the network row in the sidebar) controls both:
+**Discovery switch** — the **MPLS Discovery** card in the network's **Enrichment panel** (open it from the network row in the sidebar) controls discovery:
 
-| Mode | Behavior |
-|------|----------|
-| **Auto** (default) | A cheap capability probe runs on every SNMP target; only devices that actually answer the MPLS MIBs are walked |
-| **On** | Every SNMP target is walked, probe result ignored |
-| **Off** | MPLS discovery disabled for this network |
+| Setting | Behavior |
+|---------|----------|
+| **On** | A cheap capability probe runs on every SNMP target; only devices that answer the MPLS MIBs are walked |
+| **Off** (default for new networks) | MPLS discovery is disabled for this network |
+
+There is no force-walk mode. Older networks that used the former `Auto` mode were migrated to `On`, preserving their probe-gated behavior.
 
 **Viewing the results:**
 

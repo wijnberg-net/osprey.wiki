@@ -26,12 +26,12 @@
 - **Collector manager logs**: `sudo journalctl -u osprey-collector-manager -f` -- look for "starting collector" or error messages.
 - **Engine logs**: `sudo journalctl -u osprey-engine -f` -- look for snapshot processing messages ("processing snapshot for area...").
 - **NATS connectivity**: Verify NATS is running: `sudo systemctl status nats-server`. Check that both the engine and collector-manager can connect (look for "connected to NATS" in their logs).
-- **Hierarchy mismatch**: If you deleted and re-created hierarchy entities (networks, areas), old collectors may be orphaned. Check **Admin > Monitoring** for stale collector configs.
+- **Hierarchy mismatch**: If you deleted and re-created hierarchy entities (networks, areas), inspect the collector/status rows beneath the affected area in the hierarchy sidebar. Expand the area to find a collector that still references the old scope, then edit, disable or delete it there.
 
 ### No Traffic Data
 
 - **SNMP targets**: Check **Admin > Monitoring > SNMP Targets** for target status. Active targets show a green status.
-- **Consecutive failures**: Targets auto-disable after 10 consecutive failures (configurable in System Settings). Re-enable them manually by clicking the enable toggle.
+- **Consecutive failures**: Targets auto-disable after 10 consecutive failures (configurable per network under **Enrichment > Advanced > Auto-disable after**). Re-enable them manually by clicking the enable toggle.
 - **Credentials**: Verify SNMP credentials are correct. For v3, auth protocol, auth password, privacy protocol, and privacy password must all match the device configuration exactly.
 - **Firewall**: Ensure UDP 161 is open from the Osprey server to the managed devices. Also verify that SNMP ACLs on the device permit the Osprey server IP.
 - **Poller logs**: `sudo journalctl -u osprey-snmp-poller -f` -- look for poll success/failure messages and error details.
@@ -44,9 +44,9 @@
 - **Firewall**: Ensure TCP 11019 is open inbound to the Osprey server from the router's management IP.
 - **Connection filtering**: The BMP server only accepts connections from IPs matching registered BMP targets (`bmp_target.router_ip`). The optional `bmp.allowed_cidrs` in `osprey.yaml` adds an additional CIDR allowlist filter on top of this. If `bmp.allow_nat_fallback` is enabled, connections from unknown IPs are accepted and correlated by BMP sysName instead.
 - **RIB mode**: If the BMP target's RIB mode is set to `none`, peers are tracked but no routes are processed. Change to `loc_rib` or `adj_rib_in_post` to see route data.
-- **BMP server logs**: `sudo journalctl -u osprey-bmp-server -f` -- look for "BMP Peer Up", "End-of-RIB", or error messages.
-- **Engine logs**: `sudo journalctl -u osprey-engine -f` -- look for "BGP End-of-RIB sync complete" or "persisted BGP best-path deltas".
-- **Peers show but no routes**: The initial RIB dump can take 30-60 seconds for a full internet table. Wait for the "End-of-RIB" log message. If the BMP target uses `adj_rib_in_post`, routes only appear after the router sends Route Monitoring messages.
+- **BMP server logs**: `sudo journalctl -u osprey-bmp-server -f` -- look for "BMP Peer Up", Route Monitoring activity, End-of-RIB where the selected source/RIB mode defines it, or error messages.
+- **Engine logs**: `sudo journalctl -u osprey-engine -f` -- look for persisted BGP best-path deltas and, for BGP-LS, observed or quiet-inferred initial-dump completion.
+- **Peers show but no routes**: The initial RIB dump can take 30-60 seconds for a full internet table. Confirm that Route Monitoring messages are arriving and that the target's RIB mode is not `none`. Do not wait indefinitely for End-of-RIB: some exporters omit it, and Loc-RIB has no completion marker. BGP-LS can infer completion from a quiet window unless **Require observed End-of-RIB** is enabled. With `adj_rib_in_post`, routes appear only after the router sends Route Monitoring messages.
 
 ### Stale Devices Won't Disappear
 
@@ -96,8 +96,8 @@ sudo systemctl status postgresql
 # Check database exists
 sudo -u postgres psql -l | grep osprey
 
-# Check if the osprey user can connect
-sudo -u postgres psql -U osprey -d osprey -c "SELECT 1;"
+# Check the database locally as the PostgreSQL administrator
+sudo -u postgres psql -d osprey -c "SELECT 1;"
 
 # Run migrations manually (use the password from /etc/osprey/osprey.env)
 /usr/bin/osprey migrate --db-url "postgres://osprey:PASSWORD@localhost:5432/osprey?sslmode=disable"
@@ -180,11 +180,11 @@ Common issues:
 ### Performance
 
 - **Large topologies (1000+ devices)**: Use the `geometric` or `grid` layout instead of `fcose`. Force-directed layouts are CPU-intensive and can cause UI lag on large graphs. Disable View > Area Boundaries for better rendering performance.
-- **SNMP polling**: Reduce poll frequency for non-critical devices in System Settings. The default 5-minute interval works well for most deployments. Consider increasing the PDU timeout for high-latency WAN devices.
-- **Event and snapshot retention**: Reduce retention in System Settings if disk space is constrained. Events and snapshots both default to 90 days.
+- **SNMP polling**: For a non-critical network, open its **Enrichment** panel from the sidebar and increase **Advanced > Counter poll interval**. The default 5-minute interval works well for most deployments. Consider increasing the per-network PDU timeout for high-latency WAN devices.
+- **Event and snapshot retention**: Reduce retention in System Settings if disk space is constrained. Events default to 90 days; snapshots default to 30 days.
 - **Browser memory**: Close or minimize the Link Detail Panel when not actively monitoring traffic (it triggers 5-second boosted polling). Hide unnecessary columns in report panels. Minimized panels use `display: none` and preserve state without active polling. For very large topologies, use filters (View > Filters) to reduce the number of rendered nodes.
 - **Database growth**: The largest tables are typically `topology_event` and `topology_snapshot`. Monitor database size with: `sudo -u postgres psql osprey -c "SELECT pg_size_pretty(pg_database_size('osprey'));"`. The retention settings in System Settings control automatic purging.
-- **SNMP poller concurrency**: The SNMP poller walks all targets sequentially within each poll interval. If you have many targets and polls are taking longer than the interval, increase the interval or split targets across multiple poller instances.
+- **SNMP poller concurrency**: One poller service starts a concurrent, deterministically staggered loop per enabled target. If polling cannot keep up, increase per-network intervals and tune PDU timeouts/retries. Do **not** start multiple poller instances: there is no target sharding or leader election, so every instance would poll every enabled target and duplicate both SNMP load and counter writes.
 
 ### Upgrading
 
@@ -193,6 +193,20 @@ When upgrading Osprey (installing a newer `.deb` package):
 2. All five services are restarted.
 3. Existing configuration in `/etc/osprey/osprey.yaml` and `/etc/osprey/osprey.env` is preserved (these are conffiles).
 4. If a migration fails, the error is printed but the package install continues. Run migrations manually after fixing the issue.
+
+Existing IS-IS crawlers are not converted during an upgrade: both the global
+`snmp.isis_bootstrap_enabled` switch and each parent's **Bootstrap strict per-area
+recorders** opt-in default to off. Before downgrading after a completed IS-IS handoff,
+follow the rollback procedure in [IS-IS bootstrap to strict per-area recorders](Setting-Up-Topology-Discovery#is-is-bootstrap-to-strict-per-area-recorders).
+
+On the first collector-manager start after upgrading from a release that completed an
+IS-IS bootstrap but still left its generated children managed, Osprey validates and
+transfers each complete child group to operator ownership. Each group takes a short
+database lock that permits reads but makes collector create/edit/toggle/delete requests
+wait until that group's all-or-nothing conversion finishes. Do not repeatedly submit a
+timed-out write during this startup window. Check the manager log and
+`osprey_manager_isis_bootstrap_ownership_pending`; a non-zero value means a group was left
+managed deliberately because validation failed.
 
 ```bash
 # Upgrade

@@ -18,7 +18,9 @@ nats:
 
 api:
   listen: "127.0.0.1:8080"    # API listen address (nginx proxies from 443)
-  ssh_recording: true          # Default for session recording; overridden by the ssh.session_recording system setting
+  ssh_recording: false         # Fallback for session recording; overridden by the ssh.session_recording system setting
+  max_restore_size: 10737418240 # Maximum database restore upload (10 GiB)
+  topology_cache: "on"         # Set to "off" to bypass the per-area topology cache
   cors_origins:                # Allowed CORS origins
     - "https://your-domain.com"
 
@@ -44,13 +46,22 @@ topology:
 snmp:
   discovery_interval_seconds: 21600  # Startup fallback only; overridden by per-network discovery_interval_hours (default 6h)
   stats_retention_days: 30         # Days to keep interface stats
+  isis_bootstrap_enabled: false    # Global kill switch; opted-in IS-IS parent also required
 
 bmp:
-  listen_address: "127.0.0.1:11019"  # BMP TCP listener; change to 0.0.0.0:11019 to accept router connections
+  listen_address: "0.0.0.0:11019"    # Debian package default; accepts router connections
   # allowed_cidrs: []                # CIDR allowlist (empty = only bmp_target.router_ip allowed)
-  max_connections: 50                # Maximum concurrent BMP sessions
+  max_connections: 50                # Debian package maximum concurrent BMP sessions
   max_connections_per_ip: 2          # Per-source-IP connection limit
+  max_message_size: 65536            # Maximum BMP message size (64 KiB)
   allow_nat_fallback: false          # Match BMP sysName when source IP differs from target IP (NAT)
+  metrics_listen: "127.0.0.1:9094"  # BMP Prometheus endpoint
+
+bgp_history:
+  enabled: true                      # Global BGP history recorder switch
+  debounce_seconds: 30              # Coalesce rapid changes; 0 records immediately
+  storm_ceiling_per_hour: 1000000   # Per-target safety ceiling
+  rib_buffer_cap: 500000             # Full-history debounce buffer bound
 
 metrics:
   enabled: true
@@ -60,6 +71,8 @@ logging:
   level: info                 # debug | info | warn | error
   format: text                # json | text
 ```
+
+This example follows the installed Debian configuration. When the binary is run without these BMP overrides, its built-in defaults are `127.0.0.1:11019` and 100 maximum connections; always check the active configuration file when troubleshooting reachability or capacity.
 
 ### Environment Variables (`/etc/osprey/osprey.env`)
 

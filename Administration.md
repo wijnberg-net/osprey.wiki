@@ -1,6 +1,6 @@
 ## 11. Administration
 
-Admin-only features are under the **Admin** menu in the menu bar. The Admin menu is visible to users with `admin` or `engineer` roles. Engineers can access monitoring features (Alert Rules, SNMP Targets, Credential Profiles, Notification Channels, Maintenance Windows, Device Sessions) but cannot manage users, system settings, API keys, audit logs, or backups. Operator-role users cannot see the Admin menu.
+Administrative and monitoring features are under the **Admin** menu in the menu bar. The menu is visible to users with `admin` or `engineer` roles. Engineers can access monitoring features (Alert Rules, SNMP Targets, Credential Profiles, Notification Channels, Maintenance Windows, SRLG Groups, Device Sessions) but cannot manage users, system settings, API keys, audit logs, or backups. Operator-role users cannot see the Admin menu.
 
 ### Users & Security
 
@@ -72,9 +72,16 @@ osprey auth enable-local-login --db-url "..."
 osprey auth disable-provider <name> --db-url "..."
 ```
 
+#### Account Security panel
+
+Click the **shield icon** in the top-right header to open **Account Security**. It shows who you are signed in as (role and sign-in method) and offers two self-service actions for local accounts:
+
+- **Change password** — enter your current password and a new one. The security policy (minimum length, character requirements) is enforced server-side. After a successful change, **every other session is signed out**; the session you changed it from stays signed in. Accounts that sign in through SSO or LDAP change their password at the identity provider instead.
+- **Two-factor authentication** — see below.
+
 #### Two-Factor Authentication (TOTP)
 
-Every user can add a time-based one-time code (TOTP) as a second factor. Click the **shield icon** in the top-right header to open **Account Security**, then **Enable**: scan the QR code with an authenticator app (or type the key manually), enter the 6-digit code to confirm, and **save the recovery codes** shown once — each works a single time if you lose your device. At the next sign-in, after your password you'll be asked for the code (or a recovery code).
+Every user can add a time-based one-time code (TOTP) as a second factor. In the **Account Security** panel (shield icon), click **Enable**: scan the QR code with an authenticator app (or type the key manually), enter the 6-digit code to confirm, and **save the recovery codes** shown once — each works a single time if you lose your device. At the next sign-in, after your password you'll be asked for the code (or a recovery code).
 
 - MFA can be made **mandatory for chosen roles** in **Admin > System Settings > Authentication** (`auth.mfa.required_roles`); users in those roles are prompted to enroll.
 - **Admins** can clear a user's second factor (lost device) with **Reset MFA** in User Management; the user re-enrolls at next sign-in.
@@ -84,14 +91,14 @@ Every user can add a time-based one-time code (TOTP) as a second factor. Click t
 
 **Admin > Device Sessions**
 
-See [SSH Terminal > Session History](SSH-Terminal#session-history).
+See [SSH Terminal > Session History](SSH-Terminal#session-history) above.
 
 ### Monitoring
 
 #### Alert Rules
 **Admin > Monitoring > Alert Rules**
 
-Create, edit, enable/disable, and delete alert rules. System rules (e.g., SNMP Target Failure) can only be toggled, not edited or deleted. Templates for common traffic and error rules are available via the **Add from Template** button. See [Alerts & Incidents](Alerts-and-Incidents) for details on alert behavior.
+Create, edit, enable/disable, and delete alert rules. System rules (e.g., SNMP Target Failure) can only be toggled, not edited or deleted. Templates for common traffic and error rules are available via the **Add from Template** button. See [Alerts & Incidents](Alerts-and-Incidents#9-alerts-incidents) for details on alert behavior.
 
 #### SNMP Targets
 **Admin > Monitoring > SNMP Targets**
@@ -100,7 +107,7 @@ Manage devices polled for traffic statistics:
 - Add targets with IP, SNMP version, and credentials
 - **Auto-discover**: Discover devices from seed IPs
 - Monitor status: active, disabled, consecutive failures
-- Targets auto-disable after a configurable number of consecutive failures (default 10, configurable in System Settings)
+- Targets auto-disable after a configurable number of consecutive failures (default 10, configurable per network under **Enrichment > Advanced > Auto-disable after**)
 - Re-enable manually to resume polling
 
 #### Credential Profiles
@@ -142,7 +149,7 @@ See [Alerts & Incidents > Managing Alerts](Alerts-and-Incidents#managing-alerts)
 #### Maintenance Windows
 **Admin > Monitoring > Maintenance Windows**
 
-See [Alerts & Incidents > Maintenance Windows](Alerts-and-Incidents#maintenance-windows) for setup details.
+See [Alerts & Incidents > Maintenance Windows](#maintenance-windows) for setup details.
 
 ### System Settings
 
@@ -189,6 +196,7 @@ Administrative distance (AD) determines which protocol's routes are preferred wh
 - **Audit Log**: Days to keep admin audit entries (range 1--365, default: 90).
 - **Alerts**: Days to keep alert history (range 1--365, default: 90).
 - **Incidents**: Days to keep incident records (range 1--365, default: 90).
+- **BGP History**: Days to keep BGP best-path, peer and full-RIB history partitions (range 1--365, default: 90).
 - **User Sessions**: Days to keep user session records (range 1--365, default: 90).
 
 > **Note**: Utilization history retention (for MRTG-style traffic graphs) is configured per network in the Enrichment panel, not in the Retention section.
@@ -202,7 +210,7 @@ SNMP and L2 discovery settings are no longer a global System Settings section �
 - **Credential profiles**: primary and fallback profile selectors (fallback is tried automatically when primary credentials fail).
 - **Advanced**: PDU timeout, retries, auto-disable threshold, counter poll interval, L2 stale retention, include-routers-in-crawl, and **L2 crawler operations** (run a crawl cycle now, reset this network's crawler queue — admin only).
 
-The tri-state LLDP/CDP and crawling toggles are also available inline in the network edit form in the sidebar. See [Per-Network L2 Configuration](Setting-Up-Topology-Discovery#per-network-l2-configuration).
+The LLDP/CDP and crawling ON/OFF toggles are also available inline in the network edit form in the sidebar. See [Per-Network L2 Configuration](Setting-Up-Topology-Discovery#per-network-l2-configuration).
 
 #### Security Section
 

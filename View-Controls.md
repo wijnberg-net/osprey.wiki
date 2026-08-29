@@ -6,7 +6,7 @@ All view settings are accessed from the **View** menu in the menu bar.
 
 ### Area Cloud Overview
 
-Toggle **View > Area Cloud Overview** to switch between cloud view (aggregated areas) and full topology (all devices). See [Area Cloud Overview](Topology-Canvas#area-cloud-overview) on the Topology Canvas page for details. The toggle state persists across sessions. When auto-activated by threshold, you can manually toggle off to see the full topology.
+Toggle **View > Area Cloud Overview** to switch between cloud view (aggregated areas) and full topology (all devices). See [Area Cloud Overview](#area-cloud-overview) in Section 4 for details. The toggle state persists across sessions. When auto-activated by threshold, you can manually toggle off to see the full topology.
 
 ![Area cloud overview: each OSPF area drawn as one coloured cloud around the backbone area 0.0.0.0, with the inter-area link count on each connection](images/ug-10-area-clouds.webp)
 

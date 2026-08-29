@@ -7,7 +7,7 @@ Osprey monitors the network and fires alerts when conditions are met. Access via
 #### Built-in Alert Rules
 
 One system alert rule is seeded by default:
-- **SNMP Target Failure**: Auto-disables targets after 10 consecutive poll failures (configurable via **Admin > System Settings > SNMP > Polling > Consecutive Failure Limit**).
+- **SNMP Target Failure**: Auto-disables targets after 10 consecutive poll failures (configurable per network under **Enrichment > Advanced > Auto-disable after**).
 
 Create additional alert rules under **Admin > Monitoring > Alert Rules**. The Alert Rule Manager provides templates for common rules (congestion warning/critical thresholds, interface error rate) that you can add with one click. You can also create custom rules from scratch.
 

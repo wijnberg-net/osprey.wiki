@@ -4,12 +4,20 @@
 
 #### Debian Package (recommended for production)
 
+The package has a hard dependency on `nats-server`. On Debian 13 (Trixie), `apt` resolves it automatically from the distribution repository. On Debian 12 (Bookworm) and Ubuntu releases where that package is not available in the configured repositories, install a compatible `nats-server` package manually **before** installing Osprey, then verify it:
+
+```bash
+command -v nats-server
+```
+
+Then install Osprey:
+
 ```bash
 sudo apt install ./osprey_<version>_amd64.deb
 ```
 
-The installer handles everything automatically:
-- Installs NATS (from distro repos or GitHub releases), PostgreSQL, and nginx as dependencies
+After all package dependencies are available, the installer:
+- Installs PostgreSQL, nginx, and the other declared dependencies
 - Creates the `osprey` system user and database
 - Generates a random database password, JWT secret, and encryption key (stored in `/etc/osprey/osprey.env`)
 - Creates a self-signed TLS certificate (valid for 10 years, stored in `/etc/osprey/certs/`)
@@ -90,7 +98,7 @@ In practice, the Autonomous System and default Routing Domain are created automa
 
 1. **Create a Network** (e.g., "Production") -- this auto-creates a default AS (65000) and a default Routing Domain ("default", type global) behind the scenes.
 2. **Add a Protocol Instance** under the network (e.g., OSPF process 1 or IS-IS instance "CORE").
-3. **Add an Area** (OSPF area or IS-IS level) with a collector to start discovering topology (see [Setting Up Topology Discovery](Setting-Up-Topology-Discovery)).
+3. **Add an Area** (OSPF area or IS-IS level) with a collector to start discovering topology (see [Section 3](Setting-Up-Topology-Discovery#3-setting-up-topology-discovery)).
 
 The sidebar shows the result: a network, the protocol instances underneath it, and each instance's areas with a badge per discovery method.
 

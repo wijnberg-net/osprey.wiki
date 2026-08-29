@@ -56,7 +56,7 @@ Click any device on the canvas to open the **Node Detail Panel** -- a floating, 
 - Each event shows a color-coded type badge (green for added/up, red for removed/down, yellow for changed), the entity type, and a relative timestamp
 
 **Quick action buttons** (pinned at the bottom of the panel):
-- **SSH**: Open an SSH terminal session to this device
+- **SSH**: Open an SSH terminal session to this device. Shown only to administrators and engineers in live mode when the SSH proxy is enabled and the router ID is IPv4; operators never receive terminal access.
 - **Route Src**: Set this device as the SPF path source
 - **Route Dst**: Set this device as the SPF path destination
 
@@ -205,7 +205,7 @@ Right-click a device to access a categorized context menu with section headers:
 
 | Action | Description |
 |--------|-------------|
-| SSH to [device name] | Open an SSH terminal session to this device |
+| SSH to [device name] | Open an SSH terminal session to this device (administrators and engineers only; live mode, enabled SSH proxy and IPv4 router ID required) |
 
 **Export** section (when 1+ nodes selected):
 

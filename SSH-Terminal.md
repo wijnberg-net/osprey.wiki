@@ -2,6 +2,8 @@
 
 Osprey provides a browser-based SSH terminal to connect directly to network devices.
 
+The terminal is available to administrators and engineers. Operators are read-only and cannot open SSH or Telnet sessions.
+
 ### Connecting
 
 1. Right-click a device on the canvas and select **SSH to [device name]**.
@@ -27,7 +29,7 @@ If the change is expected — the device was **re-keyed or replaced** (RMA, cert
 
 ### Session Recording
 
-If enabled by an administrator via **Admin > System Settings > Security > Transport > Record terminal sessions** (the `ssh.session_recording` system setting), the device output of SSH/telnet sessions — including the banner and login prompts — is recorded for audit purposes. Typed input (passwords) is never recorded. Administrators can review recordings under **Admin > Device Sessions**. Session log retention is configurable in **Admin > System Settings > Retention > SSH Session Logs** (default: 90 days).
+If enabled by an administrator via **Admin > System Settings > Security > Transport > Record terminal sessions** (the `ssh.session_recording` system setting), the device output of SSH/telnet sessions — including the banner and login prompts — is recorded for audit purposes. Typed input (passwords) is never recorded. Administrators and engineers can review recordings under **Admin > Device Sessions**. Session log retention is configurable in **Admin > System Settings > Retention > SSH Session Logs** (default: 90 days).
 
 When `OSPREY_ENCRYPTION_KEY` is configured, session recordings are encrypted at rest using AES-256-GCM before storage. Legacy plaintext recordings are transparently decrypted on read.
 
