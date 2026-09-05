@@ -2,6 +2,8 @@
 
 ### Server Configuration (`/etc/osprey/osprey.yaml`)
 
+This example uses the Debian package's BMP listener and connection limit. Without those overrides, the binary defaults to `127.0.0.1:11019` and 100 connections. Check the installed configuration when diagnosing reachability or capacity.
+
 ```yaml
 database:
   host: localhost              # PostgreSQL host
@@ -19,7 +21,11 @@ nats:
 api:
   listen: "127.0.0.1:8080"    # API listen address (nginx proxies from 443)
   ssh_recording: false         # Fallback for session recording; overridden by the ssh.session_recording system setting
-  max_restore_size: 10737418240 # Maximum database restore upload (10 GiB)
+  max_restore_size: 0 # Optional hard ceiling in bytes; 0 uses live disk capacity
+  restore_staging_dir: "/var/lib/osprey/restore" # Private disk-backed staging; custom packaged paths also need a systemd ReadWritePaths drop-in
+  restore_database_dir: "/var/lib/postgresql" # Local PostgreSQL capacity-check path
+  restore_min_free_bytes: 5368709120 # Preserve at least 5 GiB
+  restore_min_free_percent: 10 # Or 10% of the filesystem, whichever is larger
   topology_cache: "on"         # Set to "off" to bypass the per-area topology cache
   cors_origins:                # Allowed CORS origins
     - "https://your-domain.com"
@@ -36,8 +42,9 @@ auth:
 # If empty, credentials are stored in plaintext (backwards compatible).
 encryption_key: ${OSPREY_ENCRYPTION_KEY:-}
 
-# License file (Ed25519-signed). Upload via Admin UI or place file here.
-# If missing/empty, runs in evaluation mode (32 nodes, full features).
+# License file (Ed25519-signed). Upload via Admin UI or place a newly issued
+# key here; Osprey promotes it atomically after comparing the durable DB key.
+# If missing/empty, the evaluation allowance is 32 nodes; see License.
 license_file: /etc/osprey/license.key
 
 topology:
@@ -71,8 +78,6 @@ logging:
   level: info                 # debug | info | warn | error
   format: text                # json | text
 ```
-
-This example follows the installed Debian configuration. When the binary is run without these BMP overrides, its built-in defaults are `127.0.0.1:11019` and 100 maximum connections; always check the active configuration file when troubleshooting reachability or capacity.
 
 ### Environment Variables (`/etc/osprey/osprey.env`)
 
@@ -118,8 +123,8 @@ Osprey runs as five systemd services grouped under `osprey.target`:
 All five services depend on PostgreSQL and NATS (`After=postgresql.service nats-server.service`). They automatically restart on failure (`Restart=on-failure`, `RestartSec=5`) and have a file descriptor limit of 65536 (`LimitNOFILE=65536`).
 
 ```bash
-# Check all Osprey services at once
-systemctl status osprey.target
+# Check the target and each Osprey service
+systemctl status osprey.target 'osprey-*.service'
 
 # Restart all services
 sudo systemctl restart osprey.target
@@ -162,6 +167,7 @@ sudo systemctl disable osprey-snmp-poller
 ### nginx Configuration
 
 The default nginx site (`/etc/nginx/sites-available/osprey`) provides:
+
 - HTTP to HTTPS redirect (port 80 to 443)
 - TLS termination with self-signed certificate
 - API reverse proxy: `/api/` requests forwarded to `127.0.0.1:8080`

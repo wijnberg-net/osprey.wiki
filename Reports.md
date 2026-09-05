@@ -2,9 +2,10 @@
 
 Access all reports from the **Reports** menu in the menu bar. The menu is organized into submenus: **Inventory**, **Routing**, and **Diagnostics**, plus top-level entries for **Change Summary**, **Topology Diff**, and more.
 
-**Protocol-aware filtering**: Seven OSPF-only reports (LSDB Browser, Neighbor Table, Inter-Area Routes, External Routes, IP Conflicts, Timer Consistency, Best Practices) are automatically disabled when only IS-IS areas are checked in the sidebar. Disabled reports show a tooltip explaining why they are unavailable (e.g., "OSPF only -- IS-IS uses LSPs, not LSAs"). When both OSPF and IS-IS areas are checked, all reports are available.
+**Report availability** follows the areas selected in the sidebar. OSPF-specific reports are disabled for an IS-IS-only selection; hover the menu item for the reason. The LSDB Browser also requires recorded database contents and is unavailable for a scope supplied only by BGP-LS. IS-IS neighbors and timers remain available in device and link details.
 
 Most table-based report panels share these common features:
+
 - **Search**: Real-time text filtering across all visible columns. Supports two modes:
   - **Text mode** (default): Case-insensitive substring match. Behaves like a standard search box.
   - **Regex mode**: Click the `.*` button next to the search input to toggle regex mode (the button highlights when active). Use regular expression patterns for advanced filtering:
@@ -24,6 +25,7 @@ Column visibility and order persist across sessions via user settings.
 ### Inventory Reports
 
 #### Routers
+
 **Reports > Inventory > Routers**
 
 Lists all discovered routers (OSPF and IS-IS). When IS-IS areas are checked, an additional System ID column appears. CSV export filename: `routers.csv`.
@@ -44,6 +46,7 @@ Lists all discovered routers (OSPF and IS-IS). When IS-IS areas are checked, an 
 | Last Seen | No | Most recent update timestamp |
 
 #### Links
+
 **Reports > Inventory > Links**
 
 Lists all IGP adjacencies (OSPF and IS-IS). When IS-IS areas are checked, additional System ID columns appear and link type shows "broadcast" instead of "transit". CSV export filename: `links.csv`.
@@ -68,6 +71,7 @@ Lists all IGP adjacencies (OSPF and IS-IS). When IS-IS areas are checked, additi
 | Area | No | OSPF area ID or IS-IS level |
 
 #### Interfaces
+
 **Reports > Inventory > Interfaces**
 
 Lists all router interfaces. When IS-IS areas are checked, additional IS-IS timer columns appear. CSV export filename: `interfaces.csv`.
@@ -99,6 +103,7 @@ Lists all router interfaces. When IS-IS areas are checked, additional IS-IS time
 | Last Seen | No | Most recent update timestamp |
 
 #### Software Versions
+
 **Reports > Inventory > Software Versions**
 
 A specialized report (not a standard table) that groups devices by software attribute for fleet-wide analysis.
@@ -111,9 +116,10 @@ A specialized report (not a standard table) that groups devices by software attr
 - **CSV export**: Export the grouped data as `software-versions.csv`.
 
 #### CDP/LLDP Neighbors
+
 **Reports > Inventory > CDP/LLDP Neighbors**
 
-Lists all LLDP and CDP neighbor adjacencies discovered via SNMP across every network your current selection touches — a selection spanning several networks shows all of them, each row labelled with its network. Neighbors with only telephone capability (0x20) are excluded (IP phones, cameras).
+Lists all LLDP and CDP neighbor adjacencies discovered via SNMP across every network your current selection touches — a selection spanning several networks shows all of them, each row labelled with its network. Endpoints without bridge or router capability are excluded.
 
 - **Summary bar**: Total neighbor count, unique remote devices (counted per network — the same hostname in two networks is two devices), "spanning N networks" when the scope crosses network boundaries, LLDP count, CDP count.
 - **Columns**: Network, Local Device, Local Port, Remote Device, Remote Port, Mgmt IP, Protocol (LLDP/CDP/LLDP+CDP badge), Capabilities, Chassis ID, Platform, Software Version, First Seen, Last Seen.
@@ -125,11 +131,12 @@ Lists all LLDP and CDP neighbor adjacencies discovered via SNMP across every net
 - **CSV export**: Export visible data as `l2-neighbors.csv`.
 - **Exclude entries**: Each row ends in a crawl toggle. Switching it off hides the neighbor from the report and the L2 canvas overlay and excludes it from SNMP-driven L2 topology views — scoped to that row's own network. The flag persists across discovery cycles — new polls do not reset it. To see excluded entries, check the "Excluded (N)" checkbox in the toolbar and switch the toggle back on to restore them.
 
-Data source: `GET /api/v1/l2-neighbors/scoped` (any topology scope; the per-network `GET /api/v1/l2-neighbors/network/{networkID}` remains for single-network API use). Requires L2 enrichment to be enabled in SNMP settings.
+Enable **L2 Discovery** in each network's **Enrichment** panel to collect these observations.
 
 ### Routing Reports
 
 #### LSDB Browser
+
 **Reports > Routing > LSDB Browser**
 
 A raw view of the OSPF link-state database, in 6 tabs: Router (Type 1), Network (Type 2), Summary (Type 3), ASBR (Type 4), External (Type 5), NSSA (Type 7).
@@ -139,19 +146,21 @@ A raw view of the OSPF link-state database, in 6 tabs: Router (Type 1), Network 
 The browser is **OSPF-only**. On an IS-IS-only selection the menu entry is disabled with the tooltip "OSPF only — IS-IS uses LSPs, not LSAs"; IS-IS state you would look for here lives elsewhere: overload/attached flags and per-level membership in the Node Detail Panel, adjacencies and timers in the link details. For automation, `GET /api/v1/isis-lsdb` returns raw IS-IS LSP *headers* (sequence number, remaining lifetime, overload/attached bits) — populated only where a GRE IS-IS recorder receives LSPs; it has no browser UI.
 
 Common features:
-- **Summary badges**: Each tab header shows a count badge with the number of LSAs/LSPs of that type.
-- **Expandable rows**: Click any LSA/LSP row to see its full decoded content.
-- **Search filter**: Filter by advertising router/system ID, link ID, or content.
+
+- **Summary badges**: Each tab header shows a count badge with the number of LSAs of that type.
+- **Expandable rows**: Click any LSA row to see its full decoded content.
+- **Search filter**: Filter by advertising router, link ID, or content.
 - **Auto-refresh toggle**: Enable to automatically refresh the LSDB view every 30 seconds when topology updates occur. A manual **Refresh** button is also available.
 
 > **Note**: Age, Sequence Number and Checksum are live protocol header fields. They exist only where a GRE collector received the LSA over a real adjacency (the engine persists them); an LSDB reconstructed from SNMP walks has the LSA contents but no live headers. Where headers exist, the browser shows them as **Age / Seq# / Cksum** columns, with partial coverage disclosed as a count ("live LSA headers on X of Y shown"); where none exist, the summary bar states "(LSAge, SeqNo, Checksum not available)" instead of rendering zeroes that would look like freshly flooded LSAs.
 
-The browser follows the [Time Travel](Keyboard-Shortcuts#time-travel) clock: at a historical time, topology and route LSAs reconstruct as of that moment, and the view refetches when you move the clock. Header metadata is not historized — a banner states that age/seq/checksum keep live values.
+The browser follows the [Time Travel](Tools#time-travel) clock: at a historical time, topology and route LSAs reconstruct as of that moment, and the view refetches when you move the clock. Header metadata is not historized — a banner states that age/seq/checksum keep live values.
 
 #### Neighbor Table
+
 **Reports > Routing > Neighbor Table**
 
-Shows IGP adjacencies (OSPF or IS-IS) per device. Also accessible via right-click > **Show neighbors** on any device.
+Shows OSPF adjacencies per device. Also open it from a device's **Show neighbors** context-menu action. For an IS-IS-only selection, use the **Neighbors** tab in the device details.
 
 - **Device selector dropdown**: Choose a specific device to view its neighbors, or view all devices.
 - **Summary bar**: Shows total neighbor count with up/down breakdown (e.g., "12 neighbors: 11 up, 1 down").
@@ -159,15 +168,17 @@ Shows IGP adjacencies (OSPF or IS-IS) per device. Also accessible via right-clic
 - **CSV export**: Exports 14 columns (including additional fields) as `neighbors.csv`.
 
 #### IGP Prefixes
+
 **Reports > Routing > IGP Prefixes**
 
 Lists stub networks from the IGP LSDB (OSPF connected subnets and IS-IS IP reachability prefixes). This report is IGP-only — for BGP prefixes/routes, use the **BGP Routes** report. CSV export filename: `prefixes.csv`.
 
 Columns: Network, Cost, Router, Area, First Seen, Last Seen.
 
-The header shows the row count and, when they differ, the number of **unique prefixes**. Both are true at once: the same prefix legitimately appears once per area whose LSDB carries it — an IS-IS L2 backbone re-carries every L1 prefix propagated into it, so a network-scoped list over an L1/L2 domain holds more rows than prefixes. The Area column says which LSDB each row came from.
+The header shows both the row count and the number of **unique prefixes** when they differ. A prefix can appear in several areas' databases. For example, an IS-IS Level 2 database can also carry prefixes learned from Level 1. Use the **Area** column to identify each observation's source.
 
 #### Inter-Area Routes
+
 **Reports > Routing > Inter-Area Routes**
 
 Shows Type 3 LSA summary routes learned via ABRs. CSV export filename: `inter-area-routes.csv`.
@@ -175,30 +186,32 @@ Shows Type 3 LSA summary routes learned via ABRs. CSV export filename: `inter-ar
 Columns: Network, Metric, Advertising Router, Router, First Seen, Last Seen.
 
 #### External Routes
+
 **Reports > Routing > External Routes**
 
 Shows Type 5 and Type 7 external routes. CSV export filename: `external-routes.csv`.
 
 Columns: Network, Type (E1/E2 badge), Metric, Advertising Router, Router, Forward Address, NSSA (amber badge for Type 7 routes), Tag, First Seen, Last Seen.
 
-
 #### BGP-LS Panel
 
 **Reports > Routing > BGP-LS...**
 
-Browses the link-state objects routers have exported over BGP-LS (RFC 9552) — the staged, *router-exported* view, deliberately separate from the discovered topology. Tabs for **links**, **nodes** and **prefixes**, plus a **Sources** tab where both source types are visible and direct peers are managed (add, edit, enable/disable, delete) next to the data they produce.
+Inspect the nodes, links, and prefixes received from BGP-LS exporters. Use the **Links**, **Nodes**, and **Prefixes** tabs to browse objects. The **Sources** tab lists BMP sources and direct peers; engineers and administrators can add, edit, pause, or delete direct peers there.
 
-Honesty is built into the rendering:
+| Label | Meaning |
+|---|---|
+| Reporter chip | Lists the exporters that reported the object. Identical objects appear once. Agreement between exporters relaying the same database is not independent confirmation. |
+| **withheld** | The object arrived without its BGP-LS attribute. Required details, such as link metrics, are unavailable. |
+| **attr discarded** | A malformed attribute was discarded. Check the exporter. |
+| **pseudonode** | Represents a broadcast segment, rather than a router. |
+| **stale** | The reporting session is down. This is a monitoring gap, not a route withdrawal. |
+| **refusal** | Osprey cannot safely use this source's topology. The panel names the reason, such as an object budget or lost input. |
 
-- The same object reported by two exporters appears **once**, with a reporter chip — and the chip's tooltip explains why two exporters agreeing is *not* independent confirmation (they relay the same flooded database; agreement is one source counted twice).
-- **withheld** marks an object whose BGP-LS attribute was dropped by a propagator (RFC-specified behaviour when messages hit the size limit) — information withheld, never "a link with no metrics".
-- **pseudonode** marks a broadcast segment's representative (the DIS/DR's LAN pseudonode) — it is never presented as a router.
-- **stale** means the reporting session is down: a monitoring gap, never a withdrawal.
-- An over-budget reporter renders a red **refusal** naming the reporter and its budget; the scope will not draw, because a truncated topology is a wrong graph.
-
-An empty panel distinguishes *no BGP-LS source configured* from *configured but nothing received*. In the second case, check `distribute link-state` and the link-state address family on the router — and, via BMP, that the session mirrors the BGP-LS peering.
+An empty panel distinguishes **no source configured** from **nothing received**. If a source is configured, check the router's link-state export and address family. For BMP sources, also check that BMP mirrors the BGP-LS session. See [BGP-LS setup](Setting-Up-Topology-Discovery#bgp-ls-topology-export-two-ways-in).
 
 #### BGP Peers
+
 **Reports > Routing > BGP Peers**
 
 Lists BGP peers discovered from either BMP or SNMP BGP4-MIB walks. BMP targets can be configured from the BGP instance in the sidebar or through the API; see [Setting Up BGP Monitoring](Setting-Up-Topology-Discovery#setting-up-bgp-monitoring-bmp). SNMP-discovered peers provide session state and the fields exposed by the MIB, but no RIB visibility; route and per-peer candidate history require BMP.
@@ -213,21 +226,32 @@ Lists BGP peers discovered from either BMP or SNMP BGP4-MIB walks. BMP targets c
 | Prefixes | Number of prefixes received from this peer |
 | Rejected 24h | The router's own inbound-policy reject counter with a 24-hour trend sparkline. Comes from BMP Statistics Reports; a "—" means the router does not send them (on Cisco IOS, configure `stats-reporting-period` under the BMP server) — it never means "nothing rejected" |
 | Path t½ | Median lifetime of the candidate paths this peer offered in the last 24 hours (requires a full-RIB history target; the tooltip carries the p90 and cohort counts) |
-| Churn shape | *What kind* of churn this session's last 24 hours were made of, not just how much: the dominant shape with its share — **selection flips** (identical attributes, only the winner marker moved: the selection oscillates, which is a statement about the recomputation unless the feed is Loc-RIB), **next-hop only** (re-homes inside the neighbour — damp, don't alarm), **path hunting** (the AS path moved while the origin stayed; sub-MRAI oscillation is invisible by construction, and the tooltip says so), **cosmetic** (MED/community-only), and genuine announces/withdrawals. The tooltip carries the full breakdown plus the session's **hot prefixes** — the heavily-skewed minority producing most of the churn. Requires a full-RIB history target; history re-baselines are never counted as births |
+| Churn shape | Most common type of candidate-path change over 24 hours, with its share. Hover for the breakdown and busiest prefixes. Requires full-RIB history. |
 | Router ID | Peer's BGP router ID |
 | Last Seen | Most recent update from this peer |
+
+**Churn shape** describes what changed:
+
+- **Selection flips**: Attributes stayed the same but the selected path changed. With inferred selection, this describes Osprey's recomputation; with Loc-RIB, it reflects the router's choice.
+- **Next-hop only**: The next hop changed while the AS path stayed the same.
+- **Path hunting**: The AS path changed while the origin stayed the same.
+- **Cosmetic**: Only MED or communities changed. This category describes the fields; it does not establish that the change was operationally harmless.
+- **Announcements / withdrawals**: Candidate paths appeared or disappeared.
+
+Changes faster than the feed or recording interval can be missed. Rebuilding a history baseline is not counted as a new announcement. **Hot prefixes** are the prefixes responsible for the most recorded changes.
 
 Fields that require BMP Statistics Reports or full-RIB history show an explicit dash/reason when the peer was discovered only through SNMP; absence is never rendered as a measured zero.
 
 - **Search**: Free-text filter across all columns.
 - **Pagination**: Server-side, with configurable page size.
 - **CSV export**: Download filtered data as `bgp-peers.csv`.
-- **What-if**: the ⋯ menu on a peer row computes the failure blast-radius — how many prefixes currently ride this peer, how many would become unreachable, and how many peers survive. Deeper multi-mutation scenarios live in the Simulation panel.
+- **What-if**: the ⋯ menu on a peer row estimates the effect of a peer failure — how many prefixes currently ride this peer, how many would become unreachable, and how many peers survive. Deeper multi-mutation scenarios live in the Simulation panel.
 
 #### BGP Routes
+
 **Reports > Routing > BGP Routes**
 
-Searches the BGP best-path table (engine-computed from BMP data). Supports three prefix match modes for flexible route analysis.
+Searches BGP best paths received through BMP. The **Source** column distinguishes the router's Loc-RIB from Osprey's inferred selection. Supports three prefix match modes for flexible route analysis.
 
 - **Match modes** (selector next to the search field):
   - **Exact**: Returns only the prefix that exactly matches your search (e.g., `10.0.0.0/24` returns only `10.0.0.0/24`).
@@ -250,17 +274,27 @@ Searches the BGP best-path table (engine-computed from BMP data). Supports three
 - **Pagination**: Server-side with offset capped at 100,000 to prevent slow queries on large RIBs. Use prefix/AS filters to narrow results.
 - **CSV export**: Download filtered data as `bgp-routes.csv`.
 
-> **Tip**: ECMP count > 1 means multiple BGP next-hops had equal LOCAL_PREF, AS path length, origin, MED (for same-origin AS), and IGP cost. This is useful for verifying load-balancing behavior.
+> **ECMP**: A count above 1 means multiple next hops tie under Osprey's BGP comparison rules. It does not confirm that the router installed every tied path or that traffic is evenly balanced. Check the source and the router's multipath policy.
 
 ##### Per-Peer Received Paths
 
-The best path is the winner; the table can also show the candidates it beat. A route whose selecting router received more than one path for the prefix carries a **chevron** ("Show N paths"). Expanding it loads the received paths inline, one row per peer: a **BEST**/alt marker, next hop, AS path, origin AS, LOCAL_PREF, MED, the peer that sent it (IP, with router ID in parentheses when it differs), the IGP metric to the next hop, and communities (regular | extended | large, hover for the full string). This is `show ip bgp <prefix>` for that router, read from BMP. When you have imported a **ROA set** (see below), each path with a known origin also carries an **ROA badge** — *valid* (a covering authorization matches origin and length), *invalid* (a covering authorization exists but does not match), or *roa?* (no covering authorization). With no ROA set loaded there is no badge at all — an "unknown" everywhere would falsely imply validation is running.
+Expand **Show N paths** on a route to compare the candidates received by its selecting router. Each row identifies the peer, next hop, AS path, origin, LOCAL_PREF, MED, IGP metric, and communities. **BEST** marks the selected path.
+
+If a **ROA set** has been imported, paths with a known origin also show:
+
+| Badge | Meaning |
+|---|---|
+| **valid** | A covering authorization permits this origin and prefix length. |
+| **invalid** | Covering authorizations exist, but none permits this origin and length. |
+| **roa?** | No covering authorization was found. |
+
+No badge is shown when no ROA set is loaded.
 
 The expansion follows the time-travel clock. At a historical time it serves the candidates recorded then, which requires a BMP target recording **full** history (`history_mode: "full"`) for the AS — without it no candidates were recorded at that time, the path count reads 0 and rows offer no expansion.
 
 ##### BGP Change Replay
 
-Hover a route row and click the **↺ replay** button to open the change replay for that prefix — a focused view of how that one route changed over time. It requires BGP history recording (a BMP target with a history mode other than *off* — see the target's settings), and it works on the same timeline as [Time Travel](Keyboard-Shortcuts#time-travel): there is no second clock. The window opens as a fixed span (±12 hours) around the moment you were looking at.
+Hover a route row and click the **↺ replay** button to open the change replay for that prefix — a focused view of how that one route changed over time. It requires BGP history recording (a BMP target with a history mode other than *off* — see the target's settings), and it works on the same timeline as [Time Travel](Tools#time-travel): there is no second clock. The window opens as a fixed span (±12 hours) around the moment you were looking at.
 
 - **Event strip**: a density band across the window — announcements and attribute changes above the line, withdrawals below, with small ticks for peer session changes. A vertical line marks the current time; click anywhere on the strip to jump the whole app's clock to that instant.
 - **Event table**: every change in time order, showing the old → new next-hop and AS-path side by side. The row for the current time is highlighted. Click a row (or use the **◀ / ▶** buttons) to step to that change. Reconciliation entries (recorded when monitoring resumes) are labelled and can be hidden; a busy window that exceeds the display cap shows a banner asking you to narrow the range.
@@ -268,75 +302,148 @@ Hover a route row and click the **↺ replay** button to open the change replay 
 - **Compare**: click **Compare** to pin the current time as *T1*, then scrub the timeline — the view lists exactly what changed between T1 and where you scrub to (paths added, removed, or with new attributes). Useful for confirming "what did this maintenance window actually change".
 - **Candidate paths** (full mode only): if the BMP target records **full** history (all received paths, not just the winner), a panel lists every candidate path from each peer at the cursor time, with the selected best one marked — so you can see *why* the best path changed (for example, the previous best peer withdrew, or a higher-local-preference path arrived). On best-path-only targets this panel shows a short "requires full mode" note instead. Candidate lanes carry the **ROA badge** too, validated against the authorizations that were loaded **when that candidate appeared** — updating your ROA set never rewrites what an old candidate was.
 
-**Importing a ROA set**: Osprey validates against an operator-imported set of route-origin authorizations (flat RPKI-style JSON — no RTR daemon needed). Feed it via the API, for example the DN42 registry export: `curl -s https://dn42.burble.com/roa/dn42_roa_46.json | curl -sk -X POST -H "X-API-Key: <key>" --data-binary @- "https://<osprey>/api/v1/bgp/roa/import?as_id=<uuid>&source=dn42"`. Each `source` label is its own snapshot — re-importing replaces it cleanly. One honesty rule to internalise: a BGP session that shows **no invalid candidates may simply have them filtered upstream** (route servers and some upstreams drop RPKI-invalids before they ever reach your session), so the absence of invalids is not proof your validation is covering anything — the badge tooltips and the ROA summary (`GET /bgp/roa/summary`, with per-session invalid counts) say exactly that.
+**Importing a ROA set**: An administrator or engineer can import route-origin authorizations through the API. Use JSON with a `roas` array. Each entry has `asn`, `prefix`, and optional `maxLength` fields, for example `{"roas":[{"asn":64500,"prefix":"192.0.2.0/24","maxLength":24}]}`. Each `source` label identifies a separate snapshot; importing that source again replaces its previous contents.
+
+```bash
+curl --fail-with-body --cacert /path/to/osprey-ca.crt \
+  -X POST -H "X-API-Key: <key>" \
+  -H "Content-Type: application/json" \
+  --data-binary @roa.json \
+  "https://osprey.example.com/api/v1/bgp/roa/import?as_id=<uuid>&source=registry"
+```
+
+Use a trusted CA certificate for your installation; omit `--cacert` if your system already trusts it. The ROA summary is available at `GET /api/v1/bgp/roa/summary`.
+
+No invalid candidates does not prove that all routes are valid. An upstream or route server may filter invalid routes before they reach the monitored session. Read the per-session coverage information alongside the badges.
 
 #### BGP AS Flow
+
 **Reports > Routing > BGP AS Flow**
 
-Where the replay follows one prefix, AS Flow steps back and shows the whole picture: which **autonomous systems** your routes reach the internet through, and how that shifts over time. Autonomous systems appear as bubbles sized by the **share** of your paths passing through them (best paths, or every candidate path offered — see *Paths* below; share-based sizing keeps the picture stable from a lab feed to a full internet table). Two layouts show the same data: **Columns** lays them out left-to-right by AS-path distance — your own AS, your direct upstreams, then one column per further AS hop, with the ⬡ *other* cloud one column past the deepest — and **Radial** puts your AS at the centre with one ring per hop, the outer ring carrying everything at **five hops or more**. In both, distance means *hop distance over observed adjacencies*, not a per-route minimum: the nesting follows each AS's heaviest upstream, the distance follows the shortest observed path, and where those disagree an AS is additionally linked to its other upstreams by **dashed chords** — real relationships a tree cannot draw (the *off-tree* figure in the shape row says how much of the traffic they carry). An AS that originates routes *and* carries others' gets its own origination drawn as a small filled sector, never implied by subtraction. Pick an AS to inspect (any BMP target with history recording enabled), and scrub or play a ±12-hour window.
+AS Flow shows which autonomous systems appear in your observed BGP paths and how their shares change over time. It measures routing entries, not traffic volume. A large bubble means a large share of the selected paths passes through that AS.
 
-- **Timeline & play**: the strip along the bottom shows event density — announcements and changes above the line, withdrawals below, diamonds for session flaps. Press **Play** to watch the graph reflow: bubbles and flows grow and shrink in place as routes move between upstreams — playback automatically slows down through eventful stretches so changes stay visible — and a neighbour **pulses** when its session flaps at that moment. While the cursor is inside an eventful stretch, affected ASes carry **+N/−N badges** (hover one for its meaning; a small legend in the corner says what ±N counts) and a one-line summary appears under the graph (for example *"↷ 3 prefixes re-homed AS3356 → AS1299"*); these stay while you pause and re-appear when you scrub back over the event. Step buttons jump to the next or previous change.
-- **Diff T1↔T2**: click **Diff** to pin the current instant, then move the cursor. A *movers* panel breaks down exactly what changed — how many prefixes shifted from one upstream to another, how many were announced or withdrawn — as a flow diagram, with a table whose sample prefixes each open the per-prefix [replay](#bgp-change-replay). Flows on the graph recolour green where an AS gained share and red where it lost.
-- **AS dossier**: click any AS bubble to open its dossier — a share trend over the window, churn (routes gained / lost / rerouted), **shadow share** (how many prefixes depend on this AS as their *only* path versus a backup — full-history targets only), **path half-life** (the median and p90 lifetime of the candidate paths this AS originated in the window, with an honest note when most of the cohort is still alive — the percentiles are then a lower bound; full-history targets only), the top prefixes flowing through it (each opens the replay), the exit routers it is reached through (each sets the map to that instant), and the health of your sessions to it. For a transit AS it also shows **how many upstreams it is observed through**, what it **originates itself**, how **deaggregated** its announcements are, and its **transit reach** — both the drawn-tree share (sibling shares add to 100%) and the truer figure: the unique IPv4 address space that *actually arrives* via this AS, computed server-side as a union over every prefix that traverses it. In the radial layout the dossier offers **⌖ AS flow from here** to re-root the view on that AS.
-- **Paths: best or all candidates**: the **Paths** control switches the input. *Best paths* (default) draws the tree of what your routers actually chose. *All candidates* draws the mesh of what they were **offered** — every path learned from every peer — which is where resilience becomes visible: a prefix whose alternatives all run through one AS is one maintenance away from a gap. With the cursor at *now* this works on any feed; scrubbing into the past needs a target recording **full** history, and the view says so honestly when none covers that instant. The header shows the counting unit (candidate entries are prefix × device × peer path, so numbers are larger than best-path counts) and warns when the feed only carries best paths anyway (*candidates ≡ best*).
-- **Rank by**: three axes on one number, each named for what it ranks. *Origins* (default) names the origins carrying the most entries. *Transit spine* highlights the handful of ASes that together sit in front of most of what you can reach, computed greedily from *your* feed (another vantage yields another spine, and the view says so) — in the radial layout the folded tail regroups behind those spine members instead of per branch. *Address space* flips the question: it ranks the networks you reach **only through someone else** by the unique IPv4 address space they originate — origins and self-originating transits alike — and draws just the named candidates and the paths to them, stating how much space the rest holds instead of drawing it. It measures the size of the prize, not peerability, and it ranks ASNs — an organisation with several ASNs is undercounted, so pin them together with *⌕ Find*. A feed without IPv4 space figures says it cannot rank this way and falls back.
-- **Fold beyond / Name top N**: one number, two roles — how many origins stay individually visible (12 by default); everything beyond folds into ⬡ *other*, and the label above the control says which role the number is playing right now. Folding hides only the origin bubbles — the transit ASes their paths run through stay drawn, so the transit weave doesn't change shape when you tighten the fold. In the radial layout the fold is drawn **per branch**: one amber ⬡ arc under each AS where origins folded, with its own count — an aggregate weight, never a claim about any single folded origin. Click a fold arc to open its anchor, and use **⌖ AS flow from here** in the dossier to re-root the view on that branch and resolve it (the sub-graph as advertised to you, not that AS's own view — a **back** chip returns to self). Which origins are named is decided **at the window start**, so scrubbing the timeline never reshuffles the picture.
-- **⌕ Find**: the magnifier opens a small box; type one or more AS numbers to pin them into the view whatever the ranking says — useful because an organisation is often several ASNs (Verizon is AS701/702/703). While the box is closed, the button shows how many pins are active.
-- **AS numbers & maximize**: on a dense graph (DN42's ten-digit ASNs especially) the labels can drown the picture — untick **AS numbers** to clear them; your own AS, the selected bubble and the ⬡ other cloud keep their labels, and hovering any bubble shows its identity. For maximum canvas, **maximize** the panel: it fills the canvas region edge-to-edge and the graph spreads into every pixel (want more still? your browser's own full-screen, F11, stacks on top).
-- **Adjacencies are clickable**: click any flow line for its facts — both ASes, how many entries traverse that hop, and what share that is of each side's traffic. Edge numbers are deliberately quiet: they appear only on your own exit flows, on the selected AS's flows, and on a clicked adjacency. One honest note the card also makes: two ASes appearing side by side in received AS_PATHs is an *observed adjacency* — evidence they exchange routes, not a verified peering session. With the cursor at *now*, the card also answers **why paths win here**: for the prefixes whose live best path crosses this adjacency, the standard BGP decision step that actually settled each contest (LOCAL_PREF, AS-path length, MED, IGP cost, …) with the median winning margin — "±100 on LOCAL_PREF" reads as policy headroom, "±1 on AS-path length" means one prepend would flip it. Prefixes with nothing to beat show as *only path offered*; a prefix where the recomputed winner disagrees with the router's stored choice is listed as *undetermined* rather than guessed. The funnel reads the live table, so with the cursor in the past it steps aside with a note instead of posing live data as history.
-- **Zoom & pan**: the graph uses every pixel you give it — maximize the panel and the layout spreads out instead of merely scaling up, and columns too crowded to fit get extra room you can navigate to. Zoom with the mouse wheel (toward the cursor) or the **+/−** buttons, drag anywhere to pan, and press **0**, the **⤢** button, or double-click the background to fit everything back in view. **Zooming in builds detail instead of magnifying**: lines, bubbles and text hold their screen size while only positions spread, so in the radial layout folded origins **materialise out of the amber ⬡ bands** as their slot earns room (the legend counts how many are drawn, out of how many) and AS names appear the moment they fit (named origins, your direct neighbours and transit-spine members always carry one — except that the Transit-reach ranking deliberately names the backbone rather than the leaf origins), and in the columns layout edge counts, per-bubble counts and labels return tier by tier. Zooming out folds the same detail away again. The camera resets when you switch AS, path source, layout, ranking, fold threshold, or centre; scrubbing the timeline never moves it.
-- **The dashed lane on a flow is a barcode, not decoration**: in best-path mode, the dashes along each flow line trace that adjacency's recorded presence across the 12-hour window — time runs along the line from the left AS to the right one, and a gap in the dashes is a stretch of the window in which the adjacency was not on any recorded path. Hover the flow for the exact count ("recorded in N/M window buckets"). Candidate mode draws no lane rather than a fake one, and ⬡ fold arcs never carry one — a fold is an aggregate, and a presence stripe on it would quietly claim something about individual origins it cannot claim.
-- **The shape row** under the header states the feed's measured shape as chips: how many origins it carries (folded ones included), what share of their mass the named ones hold, how much the transit spine covers, how much mass enters off the dominant tree, and how much sits at five hops or more. These are the numbers that keep the picture honest — a sector diagram without the off-tree figure would silently overstate its own tree.
-- **The coverage line under the timeline says what the window could actually see**: vantage coverage as a percentage of session-time observed, any session gaps (a BMP outage is a monitoring gap — the routes did not all withdraw), history re-seeds, and any stretch where recording was suppressed by the volume breaker. Read it before reading stability off a quiet strip: a silent window with poor coverage is unobserved, not stable.
+**Start here:**
 
-The view is a lens over recorded history — it needs a BMP target with a history mode other than *off*.
+1. Select an AS with a BMP target that records history.
+2. Choose **Best paths** or **All candidates** under **Paths**.
+3. Choose **Columns** or **Radial** for the layout.
+4. Click an AS for details, or move the timeline to inspect an earlier state.
+
+##### AS Flow layouts and navigation
+
+**Columns** arranges ASes from left to right by hop distance. **Radial** places your AS in the center, with one ring per hop; the outer ring groups distances of five or more hops.
+
+Distance means **hop distance over observed adjacencies**. It is not a per-route minimum. The main tree groups an AS under its heaviest observed upstream. Dashed connections show other relationships that do not fit in that tree. Two neighboring ASes in an AS path do not necessarily have a direct BGP session; a transparent route server can sit between them.
+
+- **Zoom and pan**: Use the mouse wheel or **+/−** to zoom; drag to pan. Press **0**, click **Fit**, or double-click the background to fit the graph.
+- **More detail**: Zooming in reveals labels and counts. In Radial, it also reveals folded origins when there is room.
+- **Find**: Click **⌕ Find** and enter AS numbers to keep them visible regardless of ranking.
+- **AS numbers**: Clear this checkbox to reduce label clutter. Your AS, the selected AS, and **other** keep their labels; hover another bubble for its identity.
+- **Maximize**: Expand the panel to use the available canvas space.
+
+Changing AS, layout, ranking, path source, fold threshold, or center resets the camera. Moving the timeline keeps the camera in place.
+
+##### AS Flow path selection and ranking
+
+| Control | Use it to |
+|---|---|
+| **Paths: Best paths** | Inspect the selected routes. Check whether selection comes from Loc-RIB or is inferred by Osprey. |
+| **Paths: All candidates** | Inspect every offered path, including alternatives. Historical candidates require **full** history. |
+| **Rank by: Origins** | Name the origins with the most routing entries. |
+| **Rank by: Transit spine** | Highlight the ASes through which much of this feed is reached. Another observation point can produce a different spine. |
+| **Rank by: Address space** | Rank indirectly reached origins by unique IPv4 address space. Overlapping prefixes count once. This measures address coverage, not whether a network is a suitable peering partner. |
+| **Fold beyond / Name top N** | Choose how many origins remain individually named; the default is 12. Other origins are grouped under **⬡ other**. Transit ASes remain visible. |
+
+The header states the counting unit. Candidate entries count a prefix separately for each router and peer path, so their totals can exceed best-path totals. **candidates ≡ best** means the feed supplies only best paths.
+
+In Radial, each branch can have its own amber **other** arc. Click it to inspect the anchor AS, then choose **⌖ AS flow from here** to explore that branch. Use **Back** to return. This remains your observation of those paths, not that AS's own routing view.
+
+Named origins are chosen at the start of the time window, so playback does not continually rename the graph. An origin can appear in more than one folded branch; do not add branch origin or address-space counts to get a unique total.
+
+##### AS Flow timeline and comparison
+
+The timeline covers a window around the selected time. Announcements and changes appear above its baseline, withdrawals below, and session flaps as diamonds.
+
+- **Play** animates changes and slows through busy periods. Step buttons move to the previous or next change.
+- **+N/−N badges** identify affected ASes. Hover a badge for its counting unit; a summary below the graph describes the change.
+- **Diff** pins the current time as T1. Move the cursor to compare T1 with T2. The comparison lists rerouted, announced, and withdrawn prefixes. Sample prefixes open [BGP Change Replay](#bgp-change-replay).
+- In comparison mode, green flows gained share and red flows lost share.
+
+In **Best paths** mode, a dashed presence strip along a flow shows when that adjacency appeared in recorded paths across the window. Gaps indicate periods without recorded presence. Hover for the bucket count. Candidate paths and folded groups do not carry this strip.
+
+Read the **coverage line** before interpreting a quiet timeline. It shows observed session time, monitoring gaps, new history baselines, and periods when high volume suppressed recording. Missing observations do not establish routing stability.
+
+##### AS Flow details
+
+Click a bubble to open its **AS dossier**:
+
+| Detail | Meaning |
+|---|---|
+| Share trend and churn | How this AS's share changed; routes gained, lost, or rerouted. |
+| Shadow share | Prefixes for which this AS is the only offered path or provides a backup. Requires full history. |
+| Path half-life | Median and p90 candidate-path lifetime. If many paths are still present, the displayed value may be a lower bound. Requires full history. |
+| Prefixes and exit routers | Open a prefix's replay or locate its exit on the topology canvas. |
+| Session health | Available observations of your sessions to the AS. |
+| Transit details | Observed upstreams, the AS's own origins, deaggregation, and transit reach. Unique IPv4 reach counts overlapping address space once. |
+
+Click a flow line to see its two ASes, entry count, and each side's share. At the live time, the card also explains **why paths win here**: the deciding BGP comparison step and median winning margin. **Only path offered** means there was no alternative. **Undetermined** means Osprey could not reconcile the comparison with the stored selection. Historical views do not substitute this live explanation.
+
+The **shape row** summarizes origins, named share, transit-spine coverage, paths outside the main tree, and paths at five or more hops. Use these figures to understand how much detail the visible graph groups together.
+
+AS Flow requires a BMP target with history recording enabled. Historical **All candidates**, shadow share, and candidate lifetime analysis require **full** history.
 
 #### BGP Security
+
 **Reports > Routing > BGP Security**
 
-Three deterministic checks over what your own BGP sessions were **offered** — no baselines, no learning period, no scores. Pick an AS (any enabled BMP target) and the report runs against the live candidate table; the underlying API can also answer for a historical instant from full-history recording.
+This report checks the candidate paths offered on your monitored BGP sessions. Select an AS with an enabled BMP target. The panel shows live findings; the API can also query historical candidates when full history covers the requested time.
 
 - **Multiple origins offered**: a prefix open with two or more distinct origin ASes across your sessions, each origin with the sessions that offered it. Legitimate anycast and misconfiguration look identical from one vantage — the report states the offers and stops there.
 - **More-specifics under another origin's cover**: a candidate open for a prefix while a covering prefix with a *different* origin is open — the classic shape of both traffic engineering and interception.
-- **Paths already containing your AS**: a peer offered a path with your own AS number in it. This is the strongest finding of the three, because it is *provable*: the router can never select such a path (the standard BGP loop check), so it was offered **and** demonstrably unusable — someone advertised your AS back to you.
+- **Paths already containing your AS**: A peer offered an AS path containing your own ASN. Investigate the peer and the router's loop-prevention policy. The observation alone does not establish which policy the router applied. [RFC 4271, section 9.1.2](https://www.rfc-editor.org/rfc/rfc4271.html#section-9.1.2), describes the normal loop check and leaves configurations accepting their own ASN outside its scope.
 
-Every finding is a **presence claim**: it says a path was *offered* on a named session at that instant — an offer is not acceptance, one vantage cannot see the internet, and none of this alone identifies intent (which is why nothing here is ever labelled a "hijack"). When no candidate data covers the scope the report says so as a refusal — an empty page under refusal is a coverage statement, not an all-clear. Lists are capped and say so when truncated.
+Each finding identifies a path offered on a named session at a particular time. It does not establish that the router accepted it or that it was malicious. Anycast, traffic engineering, and configuration mistakes can produce similar patterns.
+
+If candidate data does not cover the selected scope, the report displays the reason. An empty result under that warning is not an all-clear. Lists also indicate when a display limit has truncated them.
 
 #### EVPN Instances
+
 **Reports > Routing > EVPN**
 
-The EVPN browser lists every discovered EVPN instance (EVI). An EVI here is a *route-target equivalence class* of what your BMP feeds observe -- observations from redundant route reflectors are merged and members are deduplicated per PE, so a dual-RR fabric shows one instance, not two. Each row carries:
+The EVPN browser groups observed routes into EVPN instances (EVIs) by their route-target relationships. Reports from redundant route reflectors are combined, and each PE is counted once per instance. Each row shows:
 
 - **Service kind** -- E-LAN (multipoint, discovered from IMET routes) or EVPN-VPWS (point-to-point, from per-EVI Ethernet A-D routes)
 - **Encapsulation** -- VXLAN or MPLS, from the route's tunnel-encapsulation attribute
 - **Members and MACs** -- how many PEs participate, and the total MAC count across them
 
-Click an EVI to open its detail: per-PE member rows (VTEP or PE address, VNI or label, per-PE **MAC and IP counts** derived from MAC/IP type-2 routes -- aggregated live by the engine, never a per-MAC table), **on-map / off-view** placement chips, attached **Ethernet Segments** (multihomed access, with the PEs on each segment), and the instance's **recent events** -- MAC moves and PE losses, newest first.
+Click an EVI to see its member PEs, VTEP or PE addresses, VNIs or labels, and per-PE MAC/IP counts. The panel also shows multihomed Ethernet Segments and recent MAC-move or PE-loss events. It provides aggregate counts rather than a per-MAC table. **On-map** and **off-view** indicate whether a PE is in the current canvas scope.
 
-Selecting an EVI also focuses it on the canvas: its on-map member PEs highlight and membership edges draw between them -- deliberately the same visual grammar as VPLS and L3VPN. The honesty ribbon applies here too: the edges show control-plane membership from BGP routes, not the data path packets take.
+Selecting an EVI highlights its visible PEs and draws membership connections. These connections show control-plane VPN membership from BGP routes; they do not trace packet forwarding through the fabric.
 
 Two symptom events feed the incident system from this data:
 
 - **`evpn_mac_move`** -- a host moved between PEs, detected via the RFC 7432 MAC-Mobility sequence. All-active multihoming is understood: a MAC advertised by several PEs on the *same* Ethernet Segment is aliasing, never a move. A per-MAC debounce and a per-target hourly ceiling keep a broadcast storm from becoming an event flood.
 - **`evpn_pe_lost`** -- a PE dropped out of an EVI, fired only when *no live BMP feed* still sees the membership. A BMP session going down is a monitoring gap, never treated as a withdrawal.
 
-Both are symptoms: they attach to the co-incident device or link failure and never open an incident of their own. A lone MAC flap tells you *something* moved; the incident tells you *why*.
+These events can be attached to a related device or link incident. They do not open an incident on their own, and correlation is not proof of the underlying cause.
 
 If a BMP target disconnects, its EVPN observations are flagged **stale** and the panel says so -- Osprey never presents last-known state as live.
 
 #### EIGRP Topology
+
 **Reports > Routing > EIGRP Topology** -- appears only on networks with a discovered EIGRP instance.
 
-EIGRP has no link-state database, so this view is stitched from every device's own neighbor table (the same way as L2/LLDP) rather than computed from an LSDB. Every resolved (device, remote) pair is folded to one row per physical adjacency, with an honesty marker for **bidirectional** (both ends confirm each other) versus **half** adjacencies (only one side is known).
+The EIGRP topology view combines neighbor observations from individual routers. Each resolved physical adjacency appears once. **Bidirectional** means both ends reported each other; **half** means only one side is known.
 
-Right-click a device that runs EIGRP for a second, per-device view: **EIGRP topology from here** replaces "SPF tree from here" in its context menu -- EIGRP runs DUAL, not Dijkstra, so it has no SPF tree, just that device's own list of neighbors. This per-device view works in any canvas scope, including the unscoped global topology.
+For one router's neighbors, right-click it and choose **EIGRP topology from here**. This replaces **SPF tree from here** for EIGRP, which uses DUAL rather than an SPF tree. The action is available in both scoped and global topology views.
 
 ### Diagnostic Reports
 
 #### Topology Health
+
 **Reports > Diagnostics > Topology Health**
 
-Client-side analysis that scans the current topology for issues. Results are grouped into 5 categories, each collapsible:
+Checks the displayed topology for issues. Results are grouped into 5 categories, each collapsible:
 
 - **Down Links** (error severity): Links in a non-operational state.
 - **Asymmetric Costs** (warning severity): Links where forward and reverse IGP costs differ.
@@ -347,6 +454,7 @@ Client-side analysis that scans the current topology for issues. Results are gro
 A summary bar at the top shows error/warning/info counts. Each finding is clickable -- selecting it highlights the affected device or link on the canvas. Device names respect the system-wide **Device Name Format** setting (Admin > System Settings > Display) -- showing hostnames, DNS names, router IDs, or hostname+IP depending on your configuration. CSV export filename: `topology-diagnostics.csv`.
 
 #### IP Conflicts
+
 **Reports > Diagnostics > IP Conflicts**
 
 Detects four categories of IP address conflicts, displayed in tabs:
@@ -359,6 +467,7 @@ Detects four categories of IP address conflicts, displayed in tabs:
 Each tab shows severity badges (critical, warning). Click any finding to highlight it on the canvas. Device names respect the system-wide display name mode setting. CSV export filename: `ip-conflicts.csv`.
 
 #### Single Points of Failure
+
 **Reports > Diagnostics > Single Points of Failure**
 
 Identifies network reliability risks using graph theory, displayed in 2 tabs:
@@ -371,6 +480,7 @@ Identifies network reliability risks using graph theory, displayed in 2 tabs:
 Severity levels: critical (red) for high-impact SPOFs affecting 3+ segments, warning (yellow) for lower impact (2 segments). Results are sorted by impact descending. Click any finding to highlight it on the canvas. Device names respect the system-wide display name mode setting. CSV export filename: `spof-report.csv`.
 
 #### Routing Stability
+
 **Reports > Diagnostics > Routing Stability**
 
 Analyzes topology event patterns to identify flapping links, unstable devices, and area-level instability. Displayed in 3 tabs:
@@ -382,6 +492,7 @@ Analyzes topology event patterns to identify flapping links, unstable devices, a
 **Period selector**: 1 hour, 6 hours, 24 hours, or 7 days. CSV export filename: `stability-report.csv`.
 
 #### Congestion Trend
+
 **Reports > Diagnostics > Congestion Trend**
 
 Identifies interfaces with sustained high utilization over configurable periods. Requires SNMP targets configured and hourly utilization bucketing data.
@@ -403,22 +514,25 @@ Identifies interfaces with sustained high utilization over configurable periods.
 CSV export filename: `congestion-trend.csv`.
 
 #### Timer Consistency
+
 **Reports > Diagnostics > Timer Consistency**
 
-Detects IGP timer and configuration mismatches across link endpoints. Supports both OSPF and IS-IS links. Requires the SNMP poller to have walked the OSPF-MIB or ISIS-MIB interface table.
+Checks OSPF timer and configuration differences across link endpoints. It requires SNMP interface data. The Reports menu disables it for an IS-IS-only selection; inspect IS-IS timers in the **Link Detail Panel**.
 
 - **Summary bar**: Shows total endpoints checked and mismatch count.
 - **Mismatches table** with 5 columns: Parameter (with severity badge), Side A (device name), Value A, Side B (device name), Value B.
 
 Severity levels:
-- **Critical**: Hello interval, dead/hold interval, or authentication type mismatches (these prevent adjacency formation).
-- **Warning**: Network type mismatches (OSPF) or metric type mismatches (IS-IS narrow vs. wide).
 
-IS-IS-specific checks include hello interval, hold time, and metric width consistency. Best practice warnings are raised for IS-IS links still using narrow metrics (max 63).
+- **Critical**: OSPF hello interval, dead interval, or authentication type mismatches that can prevent adjacency formation.
+- **Warning**: Network type differences. Check both interface configurations.
+
+For IS-IS, compare hello, hold-time, and metric information in the link details. This OSPF report does not evaluate IS-IS timers.
 
 Click any finding to highlight the affected link on the canvas. CSV export filename: `timer-consistency.csv`.
 
 #### MTU Mismatch
+
 **Reports > Diagnostics > MTU Mismatch**
 
 Detects MTU mismatches between interfaces on opposite ends of a link. Requires the SNMP poller to have walked IF-MIB `ifMtu` (`.1.3.6.1.2.1.2.2.1.4`), which is collected during the per-network interface-discovery interval (default 6 hours, configurable in the network's **Enrichment** panel).
@@ -433,6 +547,7 @@ MTU mismatches are common on links between routers using different default MTUs 
 The MTU value also appears in the **Link Detail Panel** OSPF Configuration section and as a hidden column in **Reports > Inventory > Interfaces** (toggle via column picker).
 
 #### Best Practices
+
 **Reports > Diagnostics > Best Practices**
 
 OSPF-only. Audits the topology for compliance with OSPF design best practices. Findings are grouped into categories:
@@ -447,6 +562,7 @@ Each finding has a severity level (critical, warning, info) and lists the affect
 > **Note**: IS-IS best practices checks are not yet available. When only IS-IS areas are selected, this report is disabled.
 
 ### Change Summary
+
 **Reports > Change Summary**
 
 Shows a summary of recent topology changes with visual distribution analysis.
@@ -457,9 +573,11 @@ Shows a summary of recent topology changes with visual distribution analysis.
 - **Other Events section**: Lists topology events that don't fall into the device/link/stub categories.
 
 ### Topology Diff
+
 **Reports > Topology Diff**
 
 Compare topology at two points in time:
+
 1. Set the **From** and **To** timestamps using datetime pickers (defaults to last 24 hours).
 2. Click **Compare**.
 3. Results show in 3 tabs: **Devices**, **Links**, **Stub Networks**.
@@ -469,14 +587,28 @@ Compare topology at two points in time:
 CSV export filename: `topology-diff.csv`. Useful for change review, maintenance window validation, and troubleshooting.
 
 ### Dependency Impact
+
 **Reports > Dependency Impact**
 
-Analyzes upstream/downstream dependency relationships and failure impact across the topology. The report has three tabs:
+Use this report to estimate how a peer, device, link group, or pair of devices affects reachability.
 
-- **Peer AS**: Summarizes BGP autonomous system dependencies — the "is this peer worth it" view. Shows each peer AS with prefix count, its **unique IPv4 address space** (overlapping prefixes count once — a covering aggregate and its more-specifics are one block of addresses, and the table sorts on this), and a no-alternative ratio indicating how many prefixes are reachable only through that peer. Requires BMP targets configured with AS-scoped data. Expand any row to see the list of affected prefixes and alternate paths.
+| Tab | What it shows |
+|---|---|
+| **Peer AS** | Prefixes and unique IPv4 address space reached through each peer AS, plus the share with no offered alternative. Overlapping address space counts once. Requires BMP data. |
+| **Critical Pairs** | Device pairs whose simultaneous failure would partition the topology. Expand a pair to inspect the affected devices and links. |
+| **SRLG / Devices** | The estimated effect of failing a shared risk link group or individual device. Filter by groups, devices, or both. |
 
-  Next to the live columns, four **window scorecard** columns rate each peer AS over a selectable window (the *Scorecard window* control top-right: 6h to 7d, default 24h): **Flaps** (session state transitions, reconciliation re-baselines excluded), **Uptime** (session-time-weighted recorded uptime), **Churn share** (this AS's share of all candidate-path churn received in the window — full-history sessions only), and **Path t½** (the median lifetime of the candidate paths offered via this AS, marked `≥` when most of the cohort is still alive — the median is then a lower bound). A **dash is a refusal, never a zero**: hover it for the reason (no sessions recorded, or no `full`-history target to measure churn against). Below the table, a **Sessions** block scores every *recorded* session individually — including sessions that are down right now, which is exactly when you want the numbers — with per-session flaps, uptime, churn and the **last table-dump** measurement (how long after the last session-up the peer's routes arrived, and how many). An **observability line** closes the tab honestly: how much of the window was actually observed, session gaps, history re-seeds and suppression episodes — read it before reading stability off quiet numbers, because during a BMP outage a silent window is unobserved, not stable.
-- **Critical Pairs**: Identifies device pairs whose simultaneous failure would partition the network or isolate significant portions of the topology. Each pair shows the number of affected devices and links. Expand any row to see the detailed failure impact (disconnected segments, traffic rerouting).
-- **SRLG / Devices**: Lists SRLG groups and individual devices with failure impact analysis. Filter between SRLG groups, individual devices, or all. Each entry shows the number of affected prefixes, links, and devices if that entity fails. Expand any row to see detailed downstream impact.
+Expand a row for its affected prefixes, alternatives, or disconnected segments.
 
-Each tab supports expandable drill-down rows. Clicking a row header fetches impact detail lazily via a POST request, so large topologies remain responsive.
+**Peer AS history.** Choose a **Scorecard window** from 6 hours to 7 days; the default is 24 hours. These columns supplement the live reachability figures:
+
+| Column | Meaning |
+|---|---|
+| **Flaps** | Recorded session state transitions, excluding history re-baselines. |
+| **Uptime** | Recorded uptime, weighted by the observed time of each session. |
+| **Churn share** | This AS's share of recorded candidate-path changes. Requires full history. |
+| **Path t½** | Median offered-path lifetime. **≥** means it is a lower bound because many paths are still present. |
+
+Hover a **dash** for the reason a value is unavailable. It is not a measured zero.
+
+The **Sessions** block includes recorded sessions that are currently down. It shows their flaps, uptime, churn, and last table-dump duration and route count. The coverage line identifies missing observations and suppressed recording. A quiet period during a BMP outage does not establish stability.

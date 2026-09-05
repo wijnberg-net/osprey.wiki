@@ -4,9 +4,9 @@ All view settings are accessed from the **View** menu in the menu bar.
 
 ![The View menu open, listing Node Labels, Link Labels, Color, Theme, Icons, Filters, Size, and the Grid, Area Boundaries, Area Cloud Overview, L2 Devices, Sidebar and Activity toggles](images/ug-09-view-menu.webp)
 
-### Area Cloud Overview
+### Cloud View Toggle
 
-Toggle **View > Area Cloud Overview** to switch between cloud view (aggregated areas) and full topology (all devices). See [Area Cloud Overview](#area-cloud-overview) in Section 4 for details. The toggle state persists across sessions. When auto-activated by threshold, you can manually toggle off to see the full topology.
+Toggle **View > Area Cloud Overview** to switch between cloud view (aggregated areas) and full topology (all devices). See [Area Cloud Overview](Topology-Canvas#area-cloud-overview) in Section 4 for details. The toggle state persists across sessions. When auto-activated by threshold, you can manually toggle off to see the full topology.
 
 ![Area cloud overview: each OSPF area drawn as one coloured cloud around the backbone area 0.0.0.0, with the inter-area link count on each connection](images/ug-10-area-clouds.webp)
 
@@ -25,6 +25,7 @@ Toggle **View > Area Cloud Overview** to switch between cloud view (aggregated a
 ### Link Labels
 
 Three independent toggles (can be combined):
+
 - **Cost**: IGP metric cost (forward/reverse if asymmetric). OSPF cost or IS-IS wide metric.
 - **Interface Names**: SNMP-discovered interface names (abbreviated, e.g., `Gi0/0/1`).
 - **IP Addresses**: Endpoint IPs with CIDR notation.
@@ -59,16 +60,20 @@ Osprey supports twelve color themes. Select via **View > Theme**:
 | **Sakura** | Soft pink cherry-blossom light theme |
 | **High Contrast** | Maximum contrast for accessibility (WCAG AAA) |
 
-Themes use CSS custom properties with semantic design tokens. All components -- including the Cytoscape canvas and the SSH terminal -- automatically adapt.
+The canvas, panels, and terminal all follow the selected theme.
 
 ### Icon Packs
 
-Change device icons via **View > Icons** (radio per icon pack):
-- **Clarity** (default): Project Clarity (MIT license) router icons with cutout arrows. ABRs, ASBRs, and ABR+ASBR dual-role routers each get a distinct badge icon (dot, star, star-in-dot). Transparent background — area colors fill the icon circle directly.
-- **Industrial**: Traditional network-equipment icons loaded from SVG files. ABRs, ASBRs, and ABR+ASBR routers use dedicated icon variants.
-- **Imported packs**: Custom icon packs imported from Visio stencil files (.vssx). Available after import via the Icon Library.
+Choose a pack under **View > Icons**:
 
-**Area coloring**: Builtin packs (Clarity, Industrial) recolor icons by OSPF area or IS-IS level. Imported packs preserve their original brand colors on the canvas — only edges are colored by area.
+| Pack | Appearance |
+|---|---|
+| **Clarity** (default) | Flat router symbols with separate role badges. |
+| **Industrial** | Traditional network-equipment symbols. |
+| **Osprey 3D** | Shaded router and switch icons, with a symbol for each role. |
+| **Imported packs** | Custom icons imported from Visio `.vssx` stencils. |
+
+**Area coloring**: All three builtin packs recolor icons by OSPF area or IS-IS level — Clarity and Industrial substitute their brand color, Osprey 3D tints the face of its pucks. Imported packs preserve their original brand colors on the canvas — only edges are colored by area.
 
 The selected icon pack, per-device-type defaults, and per-device icon overrides are all carried into Visio exports — the exported .vsdx matches the canvas appearance.
 
@@ -84,6 +89,7 @@ Vendor stencils from Cisco, Juniper, Arista, Fortinet, and others are supported.
 #### Per-Device Icon Overrides
 
 Right-click any device on the canvas to access icon overrides:
+
 - **Change icon...** — Opens the Icon Library panel. Select any icon from any pack to override this device's icon.
 - **Reset icon** — Removes the per-device override, reverting to the pack's default icon for this device type.
 
@@ -92,6 +98,7 @@ Overrides are stored in your user settings and persist across sessions.
 ### Panel Toggles
 
 The View menu also contains toggles for UI panels:
+
 - **Grid**: Show/hide the dot-grid background.
 - **Area Boundaries**: Show/hide colored area hull overlays.
 - **L2 Devices**: Show/hide the L2 topology overlay (only appears when L2 data is available).

@@ -17,6 +17,7 @@ sudo apt install ./osprey_<version>_amd64.deb
 ```
 
 After all package dependencies are available, the installer:
+
 - Installs PostgreSQL, nginx, and the other declared dependencies
 - Creates the `osprey` system user and database
 - Generates a random database password, JWT secret, and encryption key (stored in `/etc/osprey/osprey.env`)
@@ -74,11 +75,17 @@ Open your browser to `https://your-server/` (port 443). Accept the self-signed c
 
 ![The Osprey sign-in screen: username and password fields above a Sign In button](images/ug-01-login.webp)
 
-> **Important**: On first login, a mandatory password change dialog appears -- you must change the default password before accessing any other feature. Enter the current password (`admin`), then choose a new password that meets the security policy (minimum 8 characters, uppercase, number, and special character by default). After changing the password, you are logged in normally. A yellow warning banner also appears at the top of the screen whenever the default `admin` username is in use, with a **Change Password** inline form. The banner can be dismissed for the current session but reappears on next login. You can also change passwords via **Admin > Users & Security > Users**.
+On first login, you must change the default password before continuing. Enter `admin` as the current password and choose a new one. The default policy requires at least 8 characters, an uppercase letter, a number, and a special character.
+
+A yellow banner also appears while you use the default `admin` username. Its **Change Password** form lets you change the password again. Dismissing the banner hides it for the current session. Administrators can also manage passwords under **Admin > Users & Security > Users**.
 
 ### Mobile and Touch
 
-Osprey's web UI adapts to phones and small tablets (screens narrower than 1024 px). The top menu collapses into a **hamburger** button, the hierarchy sidebar becomes a slide-in **drawer** (tap the dimmed area or press **Escape** to close it), and detail and report panels open as **full-screen sheets** -- minimize them to the bar at the bottom to switch between several. The topology canvas supports touch pan and pinch-zoom; **tap** a node or link to open its details, and **long-press** (or two-finger tap) for the context menu. **Time Travel** and **Simulation** work by touch too: their bottom bars stack into extra rows, with the time window behind a compact drop-up and a full-width slider you can scrub with a finger. Wide report tables scroll sideways. On desktop (1024 px and wider) the layout is unchanged. The SSH/Telnet terminal and administrative forms work on a phone but are best used on a larger screen.
+On phones and small tablets, open the main menu with the **hamburger button**. The sidebar slides in from the left; tap outside it or press **Escape** to close it. Panels fill the screen. Minimize them to the bar at the bottom to switch between panels.
+
+On the topology canvas, drag to pan and pinch to zoom. **Tap** a device or link for details. **Long-press** or tap with two fingers to open its context menu. Time Travel and Simulation also support touch; drag their time slider to move through history. Wide tables scroll sideways.
+
+The mobile layout applies below 1024 pixels wide. The terminal and administrative forms work on a phone, but are easier to use on a larger screen.
 
 ### Understanding the Hierarchy
 

@@ -2,7 +2,7 @@
 
 Access the full shortcut reference via **Help > Keyboard Shortcuts** or press `?`.
 
-### Navigation
+### Navigation Shortcuts
 
 | Shortcut | Action |
 |----------|--------|
@@ -10,7 +10,7 @@ Access the full shortcut reference via **Help > Keyboard Shortcuts** or press `?
 | `Escape` | Minimize focused panel (or close dialog / deselect) |
 | `Shift+Escape` | Close focused panel |
 
-### Panel Management
+### Panel Shortcuts
 
 | Shortcut | Action |
 |----------|--------|
@@ -30,7 +30,7 @@ Access the full shortcut reference via **Help > Keyboard Shortcuts** or press `?
 | Click edge | Select link |
 | Right-click | Context menu |
 
-### Area Cloud Overview
+### Cloud View Shortcuts
 
 | Shortcut | Action |
 |----------|--------|
@@ -47,7 +47,7 @@ Access the full shortcut reference via **Help > Keyboard Shortcuts** or press `?
 |----------|--------|
 | `Delete` | Delete selected device (admin only, stale/down devices) |
 
-### Time Travel
+### Time Travel Shortcuts
 
 | Shortcut | Action |
 |----------|--------|
@@ -58,6 +58,7 @@ Access the full shortcut reference via **Help > Keyboard Shortcuts** or press `?
 ### Help Menu
 
 The **Help** menu provides:
+
 - **User Guide**: Opens this user guide in a new tab.
 - **Keyboard Shortcuts**: Opens the shortcut reference (also accessible via `?`).
 - **About Osprey**: Shows version and build information.

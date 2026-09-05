@@ -5,6 +5,7 @@ Administrative and monitoring features are under the **Admin** menu in the menu 
 ### Users & Security
 
 #### User Management
+
 **Admin > Users & Security > Users**
 
 - **Create users**: Set username, password, display name, and role (admin, engineer, or operator).
@@ -15,18 +16,22 @@ Administrative and monitoring features are under the **Admin** menu in the menu 
 Password complexity requirements are enforced per the settings in **Admin > System Settings > Security** (see [System Settings](#system-settings) below).
 
 #### Login Sessions
+
 **Admin > Users & Security > Login Sessions**
 
 View currently logged-in users:
+
 - Username, IP Address, User Agent, Last Activity
 - Activity status: online (active), idle, offline
 - **Force Logout**: Revoke individual sessions or all sessions for a user
 - Auto-refreshes every 15 seconds
 
 #### API Keys
+
 **Admin > Users & Security > API Keys**
 
 Create API keys for headless or automated access:
+
 1. Click **Create Key**.
 2. Set a name, role (admin/engineer/operator), and optional expiration.
 3. The raw key is shown **once** -- copy it immediately.
@@ -35,11 +40,15 @@ Create API keys for headless or automated access:
 API keys bypass JWT authentication and are ideal for scripts, monitoring integrations, and CI/CD pipelines.
 
 #### Single Sign-On (SSO)
+
 **Admin > Users & Security > Authentication**
 
-Osprey signs users in through your existing identity provider (Entra ID, Okta, Keycloak, or any OIDC-compliant IdP). Users are provisioned automatically on first sign-in and their role follows your IdP groups.
+Osprey supports OpenID Connect sign-in through an identity provider. Users are provisioned automatically on first sign-in and their role follows your configured IdP group mapping.
+
+Identity-provider integration acceptance testing is still pending, including Entra ID, Okta, Keycloak and Active Directory. Before rollout, validate sign-in, group-to-role mapping and, if enabled, provisioning with your provider.
 
 **Setup:**
+
 1. Set the **External URL** under **Admin > System Settings > Authentication** — the canonical HTTPS address of your Osprey installation (e.g. `https://osprey.example.com`). All redirect URIs derive from it.
 2. Open **Admin > Users & Security > Authentication** and click **Add OIDC provider**.
 3. Enter the **Issuer URL** and **Client ID** from your IdP's app registration; add the **Client secret** if your registration is a confidential client (public clients using PKCE need none). For an IdP on a private/RFC1918 address, enable **Allow provider on a private network**.
@@ -47,11 +56,23 @@ Osprey signs users in through your existing identity provider (Entra ID, Okta, K
 5. Configure the **role mapping**: each row maps an IdP group to an Osprey role; the highest matched role wins (admin > engineer > operator). The **default role** applies when no group matches — set it to *Deny access* to admit only mapped groups. Use the built-in preview to test group combinations.
 6. Click **Test** to verify TLS, discovery, and JWKS reachability per check, then enable the provider. It appears as a button on the login page.
 
-**SAML 2.0:** click **Add SAML provider**. Give it the IdP's metadata (a URL, or paste the XML), copy the displayed **SP metadata URL** into your IdP to register Osprey as a service provider, then map the assertion's group attribute to roles. Osprey generates and stores its SP signing keypair automatically on first use — no `openssl` required. SAML providers appear as login-page buttons (SP-initiated flow only; IdP-initiated sign-in is intentionally not supported).
+**SAML 2.0:** Click **Add SAML provider** and supply the IdP metadata URL or XML. Copy the displayed **SP metadata URL** into the IdP to register Osprey. Then map the assertion's group attribute to Osprey roles.
 
-**LDAP / Active Directory:** click **Add LDAP provider** instead. Directory accounts sign in through the normal username/password form (no separate button): Osprey searches the directory, binds as the user to verify the password, and provisions the account on first sign-in with the role from the group mapping. Configure the directory URL (`ldaps://` recommended; plain `ldap://` without StartTLS fails the connection test), an optional service account (Bind DN + password) for the user search, the Base DN, and — for Active Directory — enable **Resolve nested groups** for transitive group membership. Directories without a memberOf overlay (plain OpenLDAP) use the **Group search filter** instead (e.g. `(&(objectClass=groupOfNames)(member=%s))`). Local Osprey accounts are **never** tried against the directory, so a mistyped local password cannot leak to AD or trip AD lockouts; directory outages are logged and never count toward Osprey's login lockout.
+Osprey creates its signing keypair automatically. Users start sign-in from the provider button on Osprey's login page. IdP-initiated sign-in is unsupported.
+
+**LDAP / Active Directory:** Click **Add LDAP provider**. Directory users sign in through the normal username/password form. Osprey verifies their password with the directory and applies the configured group mapping.
+
+Configure:
+
+- A directory URL. Use `ldaps://`, or `ldap://` with StartTLS; unencrypted LDAP fails the connection test.
+- An optional search account (**Bind DN** and password), and the **Base DN**.
+- **Resolve nested groups** for Active Directory when transitive membership is needed.
+- A **Group search filter** for directories without `memberOf`, such as `(&(objectClass=groupOfNames)(member=%s))`.
+
+Local accounts are authenticated locally and are not retried against LDAP. Directory outages are logged and do not count as failed-password attempts toward Osprey's lockout.
 
 **Notes:**
+
 - Roles of SSO users are re-evaluated at **every** sign-in — the IdP is the source of truth. Manually changing an SSO user's role in User Management is disabled for that reason; adjust the group mapping instead.
 - Entra ID omits the groups claim beyond 200 groups ("groups overage"). Prefer app roles, or enable **Fetch groups via userinfo** on the provider.
 - **Local-login policy** (**Admin > System Settings > Authentication**): `enabled` (default), `admins_only` (password form collapses behind a link), or `disabled` (form hidden; administrators can still reach it via `/?local=1`). Administrators can **always** sign in with a password — a dead IdP never locks everyone out.
@@ -59,7 +80,13 @@ Osprey signs users in through your existing identity provider (Entra ID, Okta, K
 - Disabling or deleting a provider revokes all sessions of its users immediately; remaining access ends within the access-token lifetime (15 minutes by default).
 - Every sign-in event (success, failure with reason, SSO, token replay) is recorded in **Admin > Audit Log** under entity type `auth`.
 
-**Automatic provisioning (SCIM 2.0):** Osprey can be a SCIM target so your identity provider creates, updates and deactivates accounts automatically. Under **Admin > Users & Security > Authentication**, generate a **SCIM provisioning token** (shown once — copy it immediately) and give your IdP the base URL `https://<your-osprey>/api/v1/scim/v2` with that token as the bearer credential. Provisioned users sign in through SSO (no local password) and start with the read-only *operator* role; their real role follows your group mapping at first sign-in. Deprovisioning (the IdP marks the user inactive or removes them) deactivates the account and ends its sessions within minutes. Revoke a leaked token from the same screen — revoking keeps its history, unlike deleting.
+**Automatic provisioning (SCIM 2.0):** An identity provider can create, update, and deactivate Osprey accounts.
+
+1. Open **Admin > Users & Security > Authentication**.
+2. Generate a **SCIM provisioning token** and copy it; it is shown once.
+3. Configure the IdP with `https://<your-osprey>/api/v1/scim/v2` and the token as its bearer credential.
+
+Provisioned users start with the read-only **operator** role and sign in through SSO. Their role is updated from the group mapping at sign-in. Deprovisioning deactivates the account and ends its sessions within minutes. Revoke a compromised token from the same screen; revocation preserves its history.
 
 **Break-glass recovery** (all IdPs down, or all admins locked out) — on the Osprey host:
 
@@ -81,7 +108,7 @@ Click the **shield icon** in the top-right header to open **Account Security**. 
 
 #### Two-Factor Authentication (TOTP)
 
-Every user can add a time-based one-time code (TOTP) as a second factor. In the **Account Security** panel (shield icon), click **Enable**: scan the QR code with an authenticator app (or type the key manually), enter the 6-digit code to confirm, and **save the recovery codes** shown once — each works a single time if you lose your device. At the next sign-in, after your password you'll be asked for the code (or a recovery code).
+Password-based sign-in can use a time-based one-time code (TOTP) as a second factor. In the **Account Security** panel (shield icon), click **Enable**: scan the QR code with an authenticator app (or type the key manually), enter the 6-digit code to confirm, and **save the recovery codes** shown once — each works a single time if you lose your device. At the next sign-in, after your password you'll be asked for the code (or a recovery code).
 
 - MFA can be made **mandatory for chosen roles** in **Admin > System Settings > Authentication** (`auth.mfa.required_roles`); users in those roles are prompted to enroll.
 - **Admins** can clear a user's second factor (lost device) with **Reset MFA** in User Management; the user re-enrolls at next sign-in.
@@ -96,14 +123,17 @@ See [SSH Terminal > Session History](SSH-Terminal#session-history) above.
 ### Monitoring
 
 #### Alert Rules
+
 **Admin > Monitoring > Alert Rules**
 
-Create, edit, enable/disable, and delete alert rules. System rules (e.g., SNMP Target Failure) can only be toggled, not edited or deleted. Templates for common traffic and error rules are available via the **Add from Template** button. See [Alerts & Incidents](Alerts-and-Incidents#9-alerts-incidents) for details on alert behavior.
+Create, edit, enable/disable, and delete alert rules. System rules (e.g., SNMP Target Failure) can only be toggled, not edited or deleted. Templates for common traffic and error rules are available via the **Add from Template** button. See [Alerts & Incidents](Alerts-and-Incidents#9-alerts--incidents) for details on alert behavior.
 
 #### SNMP Targets
+
 **Admin > Monitoring > SNMP Targets**
 
 Manage devices polled for traffic statistics:
+
 - Add targets with IP, SNMP version, and credentials
 - **Auto-discover**: Discover devices from seed IPs
 - Monitor status: active, disabled, consecutive failures
@@ -111,9 +141,11 @@ Manage devices polled for traffic statistics:
 - Re-enable manually to resume polling
 
 #### Credential Profiles
+
 **Admin > Monitoring > Credential Profiles**
 
 Create reusable SNMP credential templates:
+
 - **v2c profiles**: Named community string
 - **v3 profiles**: Username, authentication (MD5/SHA), privacy (DES/AES)
 
@@ -142,14 +174,16 @@ When a target is deleted, all associated BGP peers and RIB data are automaticall
 > **Note**: The BMP server listens on TCP port 11019 by default. Configure this in `osprey.yaml` under `bmp.listen_address`. The `bmp.allowed_cidrs` setting restricts which IPs can connect.
 
 #### Notification Channels
+
 **Admin > Monitoring > Notification Channels**
 
 See [Alerts & Incidents > Managing Alerts](Alerts-and-Incidents#managing-alerts) for channel type details (webhook, email, Slack, Teams, in-app).
 
-#### Maintenance Windows
+#### Maintenance Window Administration
+
 **Admin > Monitoring > Maintenance Windows**
 
-See [Alerts & Incidents > Maintenance Windows](#maintenance-windows) for setup details.
+See [Alerts & Incidents > Maintenance Windows](Alerts-and-Incidents#maintenance-windows) for setup details.
 
 ### System Settings
 
@@ -160,6 +194,7 @@ Runtime configuration in a tabbed layout with a vertical sidebar for section nav
 ![System Settings on the Display tab, with the section list on the left and Reset to Defaults, Cancel and Save along the bottom](images/ug-22-system-settings.webp)
 
 #### Display Section
+
 - **Device Name Format**: How devices are labeled across the UI (events, alerts, incidents, diagnostics). Individual users can override this for the topology canvas via View > Node Labels. IS-IS devices display hostname from TLV 137 (Dynamic Hostname) as the primary label; the name fallback chain is: hostname > router_id > system_id.
   - `hostname` -- SNMP sysName or IS-IS Dynamic Hostname (TLV 137) (default)
   - `dns` -- Reverse DNS (PTR) name
@@ -174,9 +209,11 @@ Runtime configuration in a tabbed layout with a vertical sidebar for section nav
 - **Area Cloud Auto-threshold**: Number of areas that triggers automatic activation of Area Cloud Overview mode (range 2--100, default: 10). When the user checks this many or more areas in the sidebar, the canvas switches to the aggregated cloud view. Users can manually toggle the view regardless of this threshold. Set to a high value (e.g., 100) to effectively disable auto-activation.
 
 #### Topology Section
+
 - **Stale Device Retention (hours)**: How long unreachable devices/links remain visible before auto-deletion. Range: 1--8760. Default: 168 hours (7 days). A warning appears if set below 24 hours, as brief maintenance windows could trigger device removal.
 
 #### Routing Section
+
 Administrative distance (AD) determines which protocol's routes are preferred when multiple protocols advertise the same prefix. Lower values are preferred. These settings affect the Route Path computation and the per-router RIB view.
 
 - **OSPFv2**: Administrative distance for OSPFv2 routes (range 1--255, default: 110). Applies to all OSPFv2 route types (intra-area, inter-area, external). Internal preference within OSPF (intra > inter > external) is handled by OSPF metric comparison, not AD.
@@ -190,6 +227,7 @@ Administrative distance (AD) determines which protocol's routes are preferred wh
 > **Example**: With default values, a prefix advertised by both OSPF (AD 110) and eBGP (AD 20) will use the eBGP path. To prefer OSPF, set the OSPFv2 AD below 20 (e.g., 15).
 
 #### Retention Section
+
 - **Event History**: Days to keep topology events (range 1--365, default: 90).
 - **Topology Snapshots**: Days to keep time-travel snapshots (range 1--365, default: 30).
 - **SSH Session Logs**: Days to keep SSH/telnet session recordings (range 1--365, default: 90).
@@ -206,7 +244,7 @@ Administrative distance (AD) determines which protocol's routes are preferred wh
 SNMP and L2 discovery settings are no longer a global System Settings section — they are configured **per network** in the network's **Enrichment panel** (open it from the network row in the sidebar):
 
 - **Capability cards** with per-capability toggles and intervals: interface discovery/enrichment, traffic counters, L2 enrichment (LLDP/CDP), and L2 switch crawling. Each card shows live health (last run, queue size, neighbor counts).
-- **Pause polling**: per-network emergency toggle that stops SNMP collection for that network.
+- **Pause polling**: Pauses regular enrichment and counter collection for the network. On-demand boost and separate topology recorders can still run.
 - **Credential profiles**: primary and fallback profile selectors (fallback is tried automatically when primary credentials fail).
 - **Advanced**: PDU timeout, retries, auto-disable threshold, counter poll interval, L2 stale retention, include-routers-in-crawl, and **L2 crawler operations** (run a crawl cycle now, reset this network's crawler queue — admin only).
 
@@ -215,16 +253,19 @@ The LLDP/CDP and crawling ON/OFF toggles are also available inline in the networ
 #### Security Section
 
 **Password Policy:**
+
 - **Minimum Password Length**: Range 4--72 (bcrypt limit). Default: 8.
 - **Require Uppercase Letter**: Default: enabled.
 - **Require Number**: Default: enabled.
 - **Require Special Character**: Default: enabled.
 
 **Login Protection:**
+
 - **Max Login Attempts**: Consecutive failed logins before lockout. Set to 0 for unlimited (no lockout). Default: 5. A warning appears if set to 1.
 - **Lockout Duration (minutes)**: How long to lock an account after exceeding max login attempts (range 1--1440). Default: 15 minutes. This field is disabled and grayed out when Max Login Attempts is set to 0.
 
 **Transport:**
+
 - **Disable SSH Terminal Proxy**: When enabled, the SSH terminal proxy feature is completely disabled. The right-click "SSH to" context menu item is hidden, the SSH button in node detail panels is removed, and WebSocket connections for SSH are rejected at the API level with 403. Default: disabled (SSH proxy is available). Use this in environments where the proxy is not permitted by security policy.
 - **Allow Telnet Fallback**: When enabled, the SSH terminal proxy falls back to cleartext telnet (port 23) if SSH (port 22) fails. Default: disabled. Warning: telnet transmits credentials in cleartext. This setting has no effect when the SSH terminal proxy is disabled.
 
@@ -238,19 +279,32 @@ Global sign-in settings that apply across every identity provider. Per-provider 
 - **MFA required roles** (`auth.mfa.required_roles`): Which roles must enroll two-factor authentication -- see [Two-Factor Authentication (TOTP)](#two-factor-authentication-totp) above.
 
 #### License Section
-- **Status table**: Shows current license state — licensee, tier, node limit, current nodes, validity dates, and days remaining.
-- **Upload**: Paste a license key into the text area and click **Upload License**. The key is validated against the embedded Ed25519 public key. On success, the license is activated immediately and persisted to the database.
-- **Evaluation mode**: When no license is installed, Osprey runs in evaluation mode with full functionality and a hard limit of 32 monitored nodes. The sidebar footer shows "Evaluation Mode — 32 nodes maximum".
-- **Grace period**: Expired licenses continue working for 30 days with amber UI warnings (top banner + sidebar). After the grace period, Osprey reverts to evaluation mode.
-- **Node enforcement**: When the node limit is reached, new devices are not discovered. Existing devices continue receiving updates normally.
+
+Open **Admin > System Settings > License** to check the node allowance, current count, grace deadlines, and available replacement capacity. The panel also explains rejected discovery attempts.
+
+| Status | What it means |
+|---|---|
+| **active** | The installation is operating within its entitlement. |
+| **overage grace** | The node allowance has been exceeded. Full operation continues for 30 days. |
+| **expiry grace** | The paid license has expired. Full operation continues for 30 days. |
+| **restricted** | Grace has ended. Existing devices keep updating; new devices are admitted only within the available allowance. |
+
+Without an installed license, the evaluation allowance is **32 nodes**. It uses the same overage grace behavior. Osprey's own recorder nodes are excluded from the count; discovered network devices, including BGP-LS devices, count normally.
+
+**Install a license:** Paste the signed key and click **Upload License**. A valid key takes effect immediately. A license that covers the current node count also triggers rediscovery of previously rejected devices without resetting routing adjacencies.
+
+Alternatively, place the key at the configured `license_file` path. Osprey adopts it if no database key exists, if it was issued later, or if it extends the expiry of the same issuance. An older file cannot replace a newer uploaded key.
+
+**After grace ends**, a discovery batch containing new devices must fit the allowance in full. Existing devices continue updating. Deleting devices frees replacement capacity immediately. An overage episode resets after 24 continuous hours within the allowance. An unlimited license does not become a zero-node allowance after expiry.
 
 ### Audit Log
 
 **Admin > Audit Log**
 
 Immutable record of all administrative actions:
+
 - **Columns**: Timestamp, User, Action (create/update/delete/toggle/refresh), Entity Type, Entity ID, IP Address
-- **Detail**: Expandable JSONB detail showing what changed
+- **Detail**: Expand a row to inspect what changed
 - **Filtering**: By user, action type, entity type, and time range
 - **Export**: CSV download
 - **Retention**: Configurable in System Settings (default: 90 days)
@@ -265,7 +319,7 @@ Osprey offers two backup levels:
 
 | | Configuration Backup (JSON) | Database Backup (SQL) |
 |---|---|---|
-| **What** | Configuration only | Everything |
+| **What** | Selected configuration | All PostgreSQL data; host files and encryption keys must be saved separately |
 | **Format** | Readable JSON, portable | Raw SQL (pg_dump) |
 | **Use case** | Migration to a new installation | Disaster recovery |
 | **Hierarchy** | ✅ Networks, ASes, RDs, PIs, Areas | ✅ |
@@ -286,14 +340,21 @@ Osprey offers two backup levels:
 | **Restore mode** | Additive (skips existing) | Destructive (replaces all) |
 
 #### Export Configuration
+
 Click **Export Configuration** to download a JSON file with hierarchy, collectors, users, alert rules, SNMP targets, and system settings. This backup is designed for quick migration — after restoring, topology is automatically re-discovered by the collectors.
 
 #### Export Database
+
 Click **Export Database** for a complete PostgreSQL dump. This includes all data: topology, canvas layouts, event history, icon packs, audit log, and everything in the configuration backup.
 
-**Encryption key note:** The database dump contains SNMP credentials and notification channel secrets encrypted with the installation's `OSPREY_ENCRYPTION_KEY`. This SQL file can only be restored on an installation that uses the **same encryption key**. If you are migrating to a new machine, copy the encryption key first (see [Migrating to a New Machine](#migrating-to-a-new-machine) below).
+If export cannot start, the panel shows an error. Check database access and whether the installed `pg_dump` supports your PostgreSQL server version.
+
+A failure after downloading has started can leave a partial file. Check the server logs if a download ends unexpectedly, and verify a backup with a restore test before relying on it.
+
+**Keep the encryption key with your recovery materials.** The database dump includes encrypted credentials but does not include `OSPREY_ENCRYPTION_KEY` from the host. A restored installation needs that same key to read the credentials. See [Migrating to a New Machine](#migrating-to-a-new-machine).
 
 #### Restore Configuration
+
 1. Click the file picker under **Restore** and select a previously exported `.json` file.
 2. Review the entity count preview.
 3. Click **Import Configuration**, then confirm.
@@ -301,11 +362,16 @@ Click **Export Database** for a complete PostgreSQL dump. This includes all data
 Configuration restore is additive — existing entities with matching names are skipped, not duplicated. No data is deleted. Credentials (SNMP community strings, notification passwords) are not included in configuration backups — you will need to re-enter them after restore.
 
 #### Restore Database
+
 1. Click the file picker under **Restore Database** and select a previously exported `.sql` file.
 2. Review the file name and size.
 3. Click **Restore Database**, then confirm.
 
-**Warning:** Database restore is destructive — it replaces the entire database. All current data is lost and replaced with the contents of the SQL dump. Services should be restarted after a database restore.
+**Warning:** A successful database restore replaces the entire database. Save a backup before proceeding.
+
+Osprey first stages and checks the uploaded SQL in `api.restore_staging_dir` (default `/var/lib/osprey/restore`). It checks available disk space for the staged file, configured reserve, and database/WAL headroom. Schema replacement, import, and schema verification then run in one transaction; a failure rolls that transaction back. Uploaded commands that could end the transaction early are rejected.
+
+Restart the Osprey services after a successful restore.
 
 #### Migrating to a New Machine
 

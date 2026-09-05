@@ -2,9 +2,11 @@
 
 **Network Visibility & Engineering Platform**
 
-This guide covers everything from first login to advanced administration. Osprey discovers network topology via IGP adjacencies (OSPFv2, OSPFv3, IS-IS, EIGRP) and Layer 2 neighbors (LLDP/CDP), monitors traffic via SNMP, and visualizes everything on an interactive canvas with diagnostic reports, what-if simulation, and time travel — all from a single web UI.
+Osprey helps you explore network topology, monitor interface traffic, investigate routing changes, and test failure scenarios. It discovers OSPF, IS-IS, EIGRP, BGP, and Layer 2 neighbors, and brings the results together in one web interface.
 
-This wiki mirrors the guide built into the product (**Help > User Guide** in the app), so it always reflects the same content without needing a running instance.
+Use this guide to set up discovery, work with the topology canvas and reports, or administer your installation. Each topic explains where to open the feature, how to use it, and how to interpret its results.
+
+This wiki uses the same source as the product's **Help > User Guide**. It is available without a running installation; an installed release may contain an earlier edition.
 
 Looking for the installer instead? See the [Releases](https://github.com/wijnberg-net/osprey/releases) page, or the [Osprey homepage](https://www.wijnberg.net/osprey).
 
@@ -12,7 +14,7 @@ Looking for the installer instead? See the [Releases](https://github.com/wijnber
 
 1. [Getting Started](Getting-Started) — installation, first login, the hierarchy model
 2. [Dashboard](Dashboard) — the landing-page overview
-3. [Setting Up Topology Discovery](Setting-Up-Topology-Discovery) — GRE/SNMP collectors, L2 discovery, BGP monitoring (BMP), EVPN, MPLS
+3. [Setting Up Topology Discovery](Setting-Up-Topology-Discovery) — GRE/SNMP recorders, EIGRP, BGP-LS, L2 discovery, BGP monitoring (BMP), EVPN, MPLS
 4. [The Topology Canvas](Topology-Canvas) — navigation, layout, area clouds
 5. [View Controls](View-Controls) — labels, colors, themes, icon packs
 6. [Device & Link Inspection](Device-and-Link-Inspection) — detail panels, SPF paths, route explanations

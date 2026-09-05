@@ -3,11 +3,12 @@
 ### Hover Tooltips
 
 Hover over a device or a link on the canvas for a compact at-a-glance card (no click needed). After a brief delay the tooltip shows:
+
 - **Node**: name + health dot + role badge (ABR/ASBR/Collector), the other identifier (router ID / system ID) and vendor/platform, area memberships, link count (with how many are down), and device type.
 - **Single link**: endpoints and interface pair, protocol and area, cost (forward/reverse when asymmetric), link type and speed.
 - **Multi-protocol (merged) link**: one aligned row per protocol with its area, cost, and up/down state.
 
-The tooltip is instant (built from data already on the canvas — no server round-trip) and is a quick complement to the full **Node Detail Panel** / **Link Detail Panel** you get by clicking.
+Click the device or link to open its full detail panel.
 
 ### Node Detail Panel
 
@@ -15,47 +16,27 @@ Click any device on the canvas to open the **Node Detail Panel** -- a floating, 
 
 ![Node Detail Panel showing a router's identity, the protocols and areas it participates in, and its hardware and software details](images/ug-11-device-details.webp)
 
-**Header (PanelChrome)**: Shows the device icon (colored to match the device's area color from the canvas) and the resolved display name as the primary label. For OSPF devices, the router ID is the secondary label (if different from the display name). For IS-IS devices, the system ID (XXXX.XXXX.XXXX format) is the secondary label, with the router ID demoted. The DNS name appears as a tertiary label if available and different from both. The title bar provides minimize and close buttons. Close with the X button, press Escape to minimize, or Shift+Escape to close.
+**Title bar**: Shows the device name, state, and protocol/role badges. Drag it to move the panel. Use the buttons to minimize or close it; **Escape** minimizes and **Shift+Escape** closes.
 
-**Critical state banner**: When all links on a device are down (isolated node), a red "CRITICAL -- Device Down" banner appears below the header. This is derived from live topology state, not from alert rules, and also works during time-travel playback.
+**Overview tab**:
 
-**Device Info section**:
-- Device Type, Vendor, Model, Platform, Software Version
-- Role badges (ABR, ASBR, L1/L2, Collector) displayed as colored tags. IS-IS L1/L2 routers show the same badge style as OSPF ABRs.
-- For IS-IS devices: System ID (XXXX.XXXX.XXXX format) shown below the router ID. Overload (OL) bit displayed as an amber "Overload" badge when set.
-- Area memberships shown as monospace tags
-- First Seen / Last Seen with relative timestamps (hover for full UTC timestamp)
+- **Identity**: Router ID, IS-IS System ID/NET where applicable, management address, and DNS name. The management-address label explains how the address was selected.
+- **Protocols & Areas**: Each routing process and its areas or levels, with its role badges. EIGRP shows its AS and address family.
+- **Hardware**: Device type, vendor, model, platform, software, and available protocol capabilities.
+- **Evidence**: How Osprey obtained the information: **LSDB read**, **MIB reported**, or **Router exported**.
 
-**Alerts section** (collapsible):
-- Shows non-resolved alerts (firing + acknowledged) for this device, up to 25
-- Each alert displays a severity-colored dot, summary text, and relative timestamp
-- Collapsed by default if there are no active alerts
+**Interfaces tab**: Lists interface names and addresses, including IPv4 and IPv6 where available, and discovered LLDP/CDP neighbors.
 
-**Neighbors section**:
-- List of directly connected IGP neighbors (OSPF or IS-IS), sorted by router ID
-- Each neighbor row shows: state indicator (green/red dot), router ID, link type (IS-IS shows "Broadcast" instead of "transit"), and cost (single value for symmetric, directional arrows for asymmetric)
-- For IS-IS: neighbors visible in both L1 and L2 are merged into a single entry with level badges (L1/L2) instead of appearing twice
-- If the neighbor has a hostname different from its router ID, it appears as a secondary line
-- Click any neighbor to navigate to its Node Detail Panel
+**Neighbors tab**: Lists connected devices with their protocols, areas or levels, state, and costs. A neighbor reached through multiple protocols appears once with a badge for each protocol. Click a neighbor to open its details.
 
-**Interfaces section** (Interfaces tab):
-- Per-interface list of the device's interfaces (loopbacks first), each showing the interface name and its addresses
-- Dual-stack interfaces display both the IPv4 and IPv6 address; IS-IS interfaces include their IPv6 address alongside IPv4
-- The same tab also lists discovered Layer 2 (LLDP/CDP) neighbors
+**Traffic tab**: When SNMP data is available, shows interface rates, utilization, and errors, ordered by utilization. Loopbacks are excluded from the traffic totals. Opening the tab activates 10-second boost polling. Click an interface for its utilization history and choose **24h**, **7d**, or **30d**.
 
-**Traffic section** (when SNMP is configured):
-- Collapsible via a toggle in the section header
-- Aggregate summary line: active/total interfaces, max utilization, total in/out rates
-- Per-interface table sorted by highest utilization first, showing: interface name, in rate, out rate, utilization bar with percentage, and error count badge if non-zero
-- Hover over the interface name to see the interface speed
-- Automatically activates 5-second SNMP boost polling while the panel is open (with a 30-second heartbeat). The panel polls for updated traffic data every 10 seconds.
-- Click any interface row to expand an inline **utilization history chart** (SVG area chart) with a period selector (24h, 7d, 30d). The chart is color-coded from green (low) through yellow and orange to red (high utilization), with an 80% threshold line and average utilization marker.
+Collapsible **Alerts** and **Events** sections remain available across tabs. They show up to 25 unresolved alerts and 10 recent events. Hover a relative timestamp for the full UTC time.
 
-**Recent Events section** (collapsible, at the bottom):
-- Last 10 topology events for this device, fetched from the API on panel open
-- Each event shows a color-coded type badge (green for added/up, red for removed/down, yellow for changed), the entity type, and a relative timestamp
+A red **CRITICAL — Device Down** banner means all of the device's links are down in the displayed topology. In Time Travel, it reflects the selected historical state. Additional protocol tabs, such as **EIGRP**, appear when data is available.
 
 **Quick action buttons** (pinned at the bottom of the panel):
+
 - **SSH**: Open an SSH terminal session to this device. Shown only to administrators and engineers in live mode when the SSH proxy is enabled and the router ID is IPv4; operators never receive terminal access.
 - **Route Src**: Set this device as the SPF path source
 - **Route Dst**: Set this device as the SPF path destination
@@ -80,6 +61,7 @@ Click any link on the canvas to open the **Link Detail Panel** -- a floating, dr
 - **Per-protocol tabs** (e.g., "OSPFv2", "IS-IS"): Protocol-specific addressing (dual-stack IPv4/IPv6 for OSPF; IPv4/IPv6 plus the system ID for IS-IS), cost, link type, and auth type. Timer mismatches are shown as inline warnings only when the two sides disagree — no timer section when everything matches. Detail is lazy-loaded per tab.
 
 **Endpoints (A/Z)** (single-protocol links): Each endpoint is displayed in a compact card showing:
+
 - Endpoint label (A or Z), device hostname (clickable -- navigates to the Node Detail Panel), and router ID
 - Interface name, IP address with CIDR mask, and interface alias/description if available
 - Interface speed displayed on the right
@@ -87,25 +69,30 @@ Click any link on the canvas to open the **Link Detail Panel** -- a floating, dr
 **IGP Timers** (single-protocol links): A side-by-side comparison table of timer settings for both endpoints. For OSPF: Hello Interval, Dead Interval, Auth Type, Network Type, Cost, and Speed. For IS-IS: Hello Interval, Hold Time, Metric, Circuit Type, and Speed. Mismatches are highlighted in amber with a warning icon. Requires the SNMP poller to have walked the OSPF-MIB or ISIS-MIB interface table.
 
 **Traffic section** (when SNMP is configured):
+
 - Bidirectional display: A-to-Z direction (source device's outbound) and Z-to-A direction (target device's outbound)
 - Each direction shows: device names with a directional arrow, real-time rate in bps, a sparkline chart with historical data points, and PPS count
 - Combined utilization bar showing the maximum utilization of both endpoints
-- Traffic data is updated via REST polling and WebSocket push, with automatic 5-second SNMP boost while the panel is open
+- Traffic data is updated via REST polling and WebSocket push, with automatic 10-second SNMP boost while the panel is open
 - **Utilization History**: A period-selectable chart (24h, 7d, 30d) showing utilization trends for both endpoints. Color-coded area chart with threshold and average markers.
 
 **Errors section** (shown only when errors or discards are detected):
+
 - Per-endpoint error and discard counters: In Errors, Out Errors (with rate per second), In Discards, Out Discards
 - Highlighted with a red background and border for visibility
 
 **Alerts section** (collapsible, lazy-loaded):
+
 - Shows non-resolved alerts (firing + acknowledged) for the link's endpoint devices, up to 25
 - Click to expand; alerts are fetched on first expansion only
 
 **Events section** (collapsible, lazy-loaded):
+
 - Click to expand. Events are fetched from the API on first expansion only.
 - Shows up to 10 recent events for both endpoint devices, deduplicated and sorted by time
 
 **Quick action buttons** (pinned at the bottom):
+
 - **Inspect [source name]**: Open the source device's Node Detail Panel
 - **Inspect [target name]**: Open the target device's Node Detail Panel
 
@@ -115,13 +102,13 @@ Close with the X button or press Shift+Escape. Press Escape to minimize to the p
 
 ### Panel Management
 
-Osprey uses a desktop-style **Panel Manager** in place of a mutually-exclusive drawer/modal pattern. All detail views, reports, tools, and terminals now open as floating managed panels that can coexist on screen simultaneously.
+Detail views, reports, tools, and terminals open as floating panels. You can keep several visible while working with the canvas.
 
 **Key behaviors:**
 
 - **Multiple panels**: Up to 4 panels can be open at once. Opening a 5th panel automatically minimizes the least-recently-used panel to make room. Up to 16 total panels (open + minimized) are tracked; exceeding this limit auto-closes the oldest minimized panel.
-- **PanelChrome**: Every managed panel has a consistent title bar (PanelChrome) with the panel title, a minimize button, and a close button. Drag the title bar to reposition the panel.
-- **Minimize / Restore**: Click the minimize button (or press Escape) to collapse a panel to a compact pill in the **pill bar** at the bottom of the screen. The panel remains mounted with `display: none` -- all internal state (scroll position, column configuration, form input) is preserved. Click the pill to restore the panel to its previous position and size.
+- **Title bar**: Every panel has a title bar with the panel title, a minimize button, and a close button. Drag the title bar to reposition the panel.
+- **Minimize / Restore**: Click the minimize button (or press Escape) to collapse a panel to a compact pill in the **pill bar** at the bottom of the screen. The panel keeps its scroll position, column settings, and form input. Click the pill to restore the panel to its previous position and size.
 - **Resize**: Drag any edge or corner of a panel to resize it (dual-edge handles). Each panel type has its own minimum size constraint.
 - **Z-ordering**: Click any panel to bring it to the front. Panels maintain a stacking order; the most recently interacted panel is always on top.
 - **Cascade positioning**: New panels spawn at the right edge of the viewport and cascade leftward with 24px offsets, avoiding overlap with the sidebar and previously opened panels.
@@ -135,7 +122,7 @@ Osprey uses a desktop-style **Panel Manager** in place of a mutually-exclusive d
 | `Ctrl+Shift+M` | Minimize all open panels (clear the canvas) |
 | `Ctrl+Shift+R` | Restore all minimized panels |
 
-**What is managed:** All 26 report/list/tool views (Routers, Links, Interfaces, Prefixes, LSDB Browser, Neighbor Table, BGP Peers, BGP Routes, Health, IP Conflicts, SPF Tree, Congestion Trend, Timer Consistency, MTU Mismatch, Best Practices, etc.), the Node Detail Panel, Link Detail Panel, SSH terminal sessions, Activity panels, Simulation panels, Path Info, Traffic Graphs, and the Icon Library are all managed panels.
+The same controls apply to report panels, device and link details, terminals, path details, traffic graphs, and the Icon Library.
 
 ### Traffic Graphs (MRTG-Style)
 
@@ -159,7 +146,7 @@ Below the chart, summary statistics are displayed:
 | Errors | Total in/out error count |
 | Utilization | Peak utilization percentage |
 
-Traffic graph data is sourced from the hourly-bucketed `utilization_history` table, populated by the SNMP poller. Longer time windows (7d, 30d) provide a broader trend view at hourly granularity.
+Traffic history comes from hourly SNMP summaries. Longer time windows (7d, 30d) provide a broader trend view at hourly granularity.
 
 > **Tip**: Traffic graphs require SNMP targets to be configured and the SNMP poller to have collected at least one discovery+counter cycle. If no historical data is available, the chart area displays a "No data" message.
 
@@ -255,20 +242,27 @@ Expanding **Details** turns the overlay into a hop-by-hop table -- per hop the i
 
 When a direction has more than one equal-cost path, an **equal-cost strip** appears in the overlay for that direction (orange for forward, blue for reverse): a count ("8 equal-cost paths"), an **All** button, and one numbered button per path. **All** — the default — draws every branch at once; clicking a number isolates that single variant on the canvas, and hovering one previews it without committing. The strip is labelled **per-flow hash** as a reminder of what ECMP means on the wire: which member a real flow rides is decided by each router's per-flow hash, so no single drawn branch is "the" path.
 
-The set is enumerated fully: independent branch points compose (two entry ABRs × two mid-path splits × two far splits = eight distinct paths, not four), duplicates are removed on the device sequence, and for hop-by-hop (OSPFv2 device) paths the branches are the routers' own installed equal-cost next-hop sets rather than SPF ties — the hop table badges such a hop **×N** with the size of its installed set. At most 8 variants are shown; when more exist, a caveat states "more than 8 equal-cost paths exist; the first 8 are shown" instead of presenting eight as everything.
+Osprey combines independent branch points and shows up to **8 distinct paths**. For example, three successive two-way choices can produce eight variants. If more exist, the panel states that only the first eight are shown. A **×N** badge in a hop table indicates the size of that hop's equal-cost next-hop set.
 
 #### What the drawn path means
 
-For OSPFv2 device-to-device queries, Osprey draws the **hop-by-hop forwarding path**: at every router along the way it reproduces that router's OWN routing-table decision toward the destination address, exactly as `show ip route` would report it. This matters because IP forwarding is hop-by-hop, and an intermediate router can legitimately disagree with the source. The classic case is an area border router attached to the backbone: it examines only the backbone's summary-LSAs and prefers its own intra-area route regardless of metric (RFC 2328 §16 step (3) and §16.2 (6)), so a cheap corridor the source priced through a *different* ABR is one the packet never follows.
+Read the path's explanation before treating a highlighted line as a forwarding result. Osprey uses different models depending on the protocol and available data.
 
-Consequences worth knowing when reading the panel:
+| Path model | What the result means |
+|---|---|
+| **OSPFv2 hop-by-hop** | Reconstructs each router's route choice toward the destination from the recorded link-state data, when the query meets the model's requirements. |
+| **Shortest-path projection** | Shows a source-rooted SPF path. It does not establish every intermediate router's forwarding choice. Used for IS-IS, OSPFv3, and OSPFv2 queries where hop-by-hop reconstruction is unavailable. |
+| **EIGRP observed path** | Follows forwarding choices reported by the routers through SNMP. Missing router data can leave the chain incomplete. |
 
-- **The total cost is the source router's own metric** -- the number that router reports for the route, including the destination loopback's cost. It is not necessarily the sum of the link costs the packet crosses. When those two differ, the panel shows a caveat naming both numbers: OSPF prices an inter-area route against the *advertising* border router, which need not be the router the packet reaches, and the gap can be large.
-- **Each router's own route is a column.** On hop-by-hop paths the hop table (behind **Details**) carries a **Route** column: that router's installed route toward the destination — type and metric, the number `show ip route` prints there. A ✓ marks a *proven* hop (intra-area route in the destination's anchor area — no summary can beat it, RFC 2328 §16.2 (6)); hops without the mark are modelled.
-- **A per-hop metric can go UP.** That is not a display error: the Route column flags the rise with ↑ — it is the signature of exactly the inconsistency above, and it is what the routers themselves report.
-- **An incomplete path is labelled, never dressed up.** If the chain cannot be followed to the end (no route at some router, a loop in the modelled data, or a construct Osprey does not model such as a virtual link), the panel says which and why.
-- **Where the forwarding path cannot be reconstructed, Osprey falls back to the shortest-path view and says so** as an explanation step. This applies to OSPFv3 and IS-IS paths, EIGRP (which has its own observed forwarding chain read from the routers' topology tables), and to a canvas selection that holds only part of a protocol instance's areas. The hops shown are then the source's shortest-path tree -- useful, but not a claim about what every router in between would do.
-- **Simulated paths (Engineering Mode) are always the shortest-path projection**, on both the before and the after side, and the response says so. A what-if topology has no routing tables to read: the summaries the surviving border routers would re-advertise cannot be known, and changing only one side of the comparison would make the diff report the model change instead of your mutation.
+**OSPFv2 cost and hop details:**
+
+- **Total cost** is the source router's route metric, including the destination loopback cost. It can differ from the sum of the traversed link costs. The panel explains the difference when this occurs.
+- The **Route** column shows the route type and metric reconstructed for each hop. Intermediate routers can choose a different continuation from the one priced by the source, especially across area borders.
+- **✓ proven** identifies a next hop justified by the model's routing rules. It establishes membership in the possible installed set, not that a particular flow takes that branch.
+- **↑** marks a rise in the per-hop route metric. This can follow from different area-border decisions and is not necessarily a display error.
+- An incomplete chain names the stopping reason: missing route, unknown next hop, loop, missing area coverage, or an unsupported construct.
+
+**In Simulation**, link-state paths use shortest-path projections for both the baseline and changed topology, so the comparison uses the same model. EIGRP can retain a recorded primary or installed ECMP branch after a simulated failure. If no installed branch survives, or a change could attract an unrecorded route, the affected segment is **unknown**. Osprey does not simulate a new DUAL computation.
 
 #### Protocol Toggle (Multi-Protocol Networks)
 
@@ -278,7 +272,7 @@ In networks running both OSPF and IS-IS, the Route Path panel includes a protoco
 
 When the selected protocol is IS-IS, the Route Path panel replaces the protocol toggle with an address family selector: **[CLNS] [IPv4] [IPv6]**. The buttons are dynamic -- each is visible only if the IS-IS instance advertises that protocol capability (TLV 129), and enabled only if actual route data exists in the database for that AF.
 
-- **CLNS** (default for IS-IS): Displays System IDs and full NET addresses per hop instead of Router IDs and interface IPs. The TracerouteTable uses a CLNS-specific layout: Hop, System ID, Level, Circuit, Cost. The prefix input is hidden (CLNS routing is purely topology-based). When all hops share the same level, the Level column is hidden and a summary line shows the level instead.
+- **CLNS** (default for IS-IS): Displays System IDs and full NET addresses per hop instead of Router IDs and interface IPs. The hop table shows: Hop, System ID, Level, Circuit, Cost. The prefix input is hidden (CLNS routing is purely topology-based). When all hops share the same level, the Level column is hidden and a summary line shows the level instead.
 - **IPv4**: Standard traceroute with IPv4 interface addresses, same as OSPF.
 - **IPv6**: Traceroute with IPv6 interface addresses from TLV 236 prefixes.
 
@@ -288,7 +282,7 @@ The endpoint selector adapts to the selected AF: in CLNS mode, the interface IP 
 
 #### SR-MPLS Label Stack
 
-When viewing an IS-IS IPv4 or IPv6 path to a specific prefix, and the network has SR-MPLS data (Prefix SID, SRGB from TLV 242), the TracerouteTable shows an additional **Label** column. Each hop displays the computed MPLS label for that segment:
+When viewing an IS-IS IPv4 or IPv6 path to a specific prefix, and the network has SR-MPLS data (Prefix SID, SRGB from TLV 242), the hop table shows an additional **Label** column. Each hop displays the computed MPLS label for that segment:
 
 - **Index mode**: label = SRGB base + SID index (most common deployment)
 - **Absolute label**: used directly when the V-flag is set on the Prefix SID
@@ -298,6 +292,7 @@ The Label column auto-hides when no SR-MPLS data is available for the path. SR-M
 #### Failed Path Diagnostics
 
 When no path can be found between two devices, the Route Path panel displays a step-by-step explanation of why the path failed instead of just "No path found". The diagnosis covers:
+
 - **Shared area analysis** — whether source and destination share any areas
 - **Backbone reachability** — whether both devices can reach the backbone (area 0.0.0.0 or Level 2)
 - **Entry/exit ABR analysis** — which ABRs connect each device's areas to the backbone
@@ -315,17 +310,30 @@ Two devices that share a routing domain but no protocol instance (for example an
 
 #### Multi-Domain Paths (BGP-Stitched)
 
-When BGP monitoring (BMP) provides enough evidence, a cross-domain query goes one step further: Osprey stitches the actual dataplane path — the IGP segments inside each domain, joined by the eBGP hops between them — and shows it with a **MULTI-DOMAIN** badge. Each domain renders as a segment with its own IGP cost (costs are never summed across domains: different metric spaces) and a **confidence** chip:
+When BGP monitoring (BMP) provides enough evidence, a cross-domain query goes one step further: Osprey combines the IGP segments inside each domain with the observed BGP transitions between them and shows it with a **MULTI-DOMAIN** badge. Each domain renders as a segment with its own IGP cost (costs are never summed across domains: different metric spaces) and a **confidence** chip:
 
 - **resolved** — a BGP RIB entry confirms the border router and its next-hop into the next domain.
 - **inferred** — only an established eBGP session points toward the next AS; the exact RIB decision is not visible.
 - **opaque** — no usable evidence inside that domain: it renders as a cloud with a note (e.g. "exit toward AS 65200 unknown — no session data") instead of guessed hops.
 
-A segment whose routers head-end an active MPLS-TE tunnel is additionally annotated "IGP shortest path; TE steering may differ" — the real dataplane may follow the tunnel instead (this TE annotation is live-only; tunnel state is not historized). Stitched paths also work in time travel: at a selected time the chain is rebuilt from recorded eBGP session and RIB history, with the same MULTI-DOMAIN badge and confidence chips. Evidence that is not historized is named in the explanation rather than guessed — router-id-resolved entries, live L2/port annotation, SNMP-discovered sessions, and periods with no recorded session at that time.
+An active MPLS-TE headend adds the note **IGP shortest path; TE steering may differ**. Tunnel state is live-only, so that annotation is unavailable in Time Travel.
 
-The eBGP transition between two domains also carries its physical detail when LLDP/CDP proves it: the explanation step names the ports on both borders (e.g. "wn-edge Et1/0 → nn-edge Et1/0 (snmp-peer+l2)"). Where the evidence is not conclusive, Osprey states the ambiguity rather than guessing — parallel cables list every pair ("3 parallel L2 links: … (session link undetermined)"), a shared switch between both borders is reported as fabric *presence* with its attachment ports ("shared L2 fabric: ix-sw (…)"), and a border pair with both a direct cable and a shared switch says "L2 ambiguous" and picks neither. When the devices' own IP-MIB binds both session addresses to ports, the claim becomes exact ("…; ip-bound", or "ip-bound, transits ix-sw"); a proven fabric transit is drawn as a real hop over the switch on the canvas, while merely-possible bridges are marked but never path-styled. If a route server holds the deciding route, the step reads "… via route server ix-rs (bmp-rib-rs; dataplane may transit the RS)". L2 evidence older than 6 hours is disclosed inline ("[L2 data 8h old]") and suppressed entirely past 13 hours.
+Historical stitched paths use the BGP history, topology snapshots, and EIGRP samples available at the selected time. Missing EIGRP coverage makes the affected domain opaque. Explanations identify other missing historical evidence, such as SNMP session observations and L2 port details.
 
-A stitched path often continues into devices that are not on your current canvas — the far tenant's interior, when your scope is one network. Those hops are not cut off at the scope boundary: they draw as **ghost placeholders**, translucent dashed nodes stepping outward from the last on-scope hop, labelled like real nodes and following the active display mode (hostname → router ID). The overlay arrows continue across them, including the destination marker when the destination itself is off-scope. Ghosts are pure overlay: they disappear when the path is cleared, are replaced by the real node the moment it enters your render scope, and are never saved into layouts.
+Where LLDP/CDP data is available, the transition explains the connection between border routers:
+
+| Detail | Interpretation |
+|---|---|
+| A single port pair | One visible physical connection between the borders. |
+| **Parallel L2 links** | Several cables are possible; the session's cable is undetermined. |
+| **Shared L2 fabric** | Both borders attach to a known switch. That alone does not prove the traffic crosses it. |
+| **L2 ambiguous** | Both direct and switched connections are possible. |
+| **ip-bound** | The devices' IP-MIB data ties the session addresses to specific ports. A confirmed switch transit can appear as a hop. |
+| **via route server** | The deciding route was reported through a route server. The explanation states any uncertainty about its forwarding role. |
+
+L2 observations older than six hours carry their age. After thirteen hours they are omitted from the transition detail.
+
+Hops outside the selected canvas scope appear as translucent, dashed **ghost placeholders**. They keep the path visible through other networks. They disappear when you clear the path, become normal nodes when included in the selected scope, and are not saved in layouts.
 
 When forward and reverse costs are equal, the panel shows whether the routes are **congruent** (same links in both directions) or **different** (same cost but traversing different links, highlighted in yellow).
 
@@ -352,7 +360,7 @@ The **routing table** (right-click > Show routing table) also supports explanati
 
 ### SPF Tree
 
-Right-click any device and select **SPF tree from here** to view the Dijkstra shortest-path tree rooted at that device within its OSPF area.
+Right-click any device and select **SPF tree from here** to view the Dijkstra shortest-path tree rooted at that device within its selected OSPF area or IS-IS level.
 
 - **Single-area devices**: Clicking the menu item opens the tree directly.
 - **ABR / multi-area / L1L2 devices**: A submenu appears listing each area or level the device belongs to. Select which area's SPF tree to view. In mixed OSPFv2+v3 deployments where the same dotted-quad area exists in both protocols, a suffix disambiguates: "Area 0.0.0.0 (v2)" vs "Area 0.0.0.0 (v3)". For IS-IS L1/L2 routers, the submenu shows "Level 1" and "Level 2".

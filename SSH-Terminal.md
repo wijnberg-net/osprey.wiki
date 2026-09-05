@@ -19,7 +19,7 @@ Telnet fallback is available but disabled by default for security (telnet transm
 
 ### Legacy Device Compatibility
 
-The SSH proxy negotiates modern, strong crypto first, but also appends a set of legacy fallback algorithms **after** the modern defaults: CBC/3DES ciphers, SHA-1 key exchange, the `hmac-sha1-96` MAC, and the `ssh-rsa` host key. Older network gear (Cisco IOS/IOL and similar) that previously failed the handshake with "no common algorithm" now connects, while capable devices still negotiate strong algorithms. RC4 and DSA are deliberately excluded, and host-key trust-on-first-use pinning still applies.
+The SSH proxy prefers modern algorithms and offers legacy fallbacks for older devices. These include CBC/3DES ciphers, SHA-1 key exchange, `hmac-sha1-96`, and `ssh-rsa` host keys. RC4 and DSA are excluded. Host-key verification still applies when a legacy algorithm is used.
 
 ### Host Key Verification
 
@@ -29,15 +29,16 @@ If the change is expected — the device was **re-keyed or replaced** (RMA, cert
 
 ### Session Recording
 
-If enabled by an administrator via **Admin > System Settings > Security > Transport > Record terminal sessions** (the `ssh.session_recording` system setting), the device output of SSH/telnet sessions — including the banner and login prompts — is recorded for audit purposes. Typed input (passwords) is never recorded. Administrators and engineers can review recordings under **Admin > Device Sessions**. Session log retention is configurable in **Admin > System Settings > Retention > SSH Session Logs** (default: 90 days).
+If enabled by an administrator via **Admin > System Settings > Security > Transport > Record terminal sessions** (the `ssh.session_recording` system setting), the device output of SSH/telnet sessions — including the banner and login prompts — is recorded for audit purposes. Osprey does not record the input stream. Text echoed back by the device is part of its output and can appear in the recording. Administrators and engineers can review recordings under **Admin > Device Sessions**. Session log retention is configurable in **Admin > System Settings > Retention > SSH Session Logs** (default: 90 days).
 
-When `OSPREY_ENCRYPTION_KEY` is configured, session recordings are encrypted at rest using AES-256-GCM before storage. Legacy plaintext recordings are transparently decrypted on read.
+When `OSPREY_ENCRYPTION_KEY` is configured, session recordings are encrypted at rest using AES-256-GCM before storage. Older plaintext recordings remain readable.
 
 ### Session History
 
 **Admin > Device Sessions**
 
 Browse all SSH sessions with:
+
 - Device, Protocol, User, Client IP, Started, Duration, and bytes sent/received
 - Terminal-style log viewer for recorded sessions (click a row, or **View Log**)
 - Filter by protocol, and search across device name, router ID and user

@@ -5,6 +5,7 @@
 **Tools > Search** or press `Ctrl+K` / `Cmd+K`.
 
 Opens a search dialog for quickly locating any device or interface. Type to search across:
+
 - Router ID, Hostname, DNS Name, Label, Vendor (device fields)
 - Interface name, IP address, interface description (interface fields)
 - CIDR subnet containment (e.g., entering `192.168.1.0/24` finds all interfaces in that subnet)
@@ -16,6 +17,7 @@ Results are grouped into **Devices** and **Interfaces** sections with match high
 **Tools > Time Travel**, or click the **clock button** in the bottom bar's mode cluster.
 
 View the network topology at any historical point:
+
 1. Activate Time Travel to show the time scrubber bar at the bottom of the screen.
 2. The bar has transport controls: skip backward/forward, step, play/pause.
 3. Adjust playback speed (0.5x to 10x) and the time window (1h–30d or a custom range).
@@ -28,29 +30,34 @@ View the network topology at any historical point:
 
 Keyboard shortcuts while in Time Travel mode: `Space` (play/pause), `Left arrow` (step backward), `Right arrow` (step forward).
 
-Time travel uses hash-deduplicated per-area JSONB snapshots, so only actual changes consume storage.
+Osprey records topology snapshots per area. EIGRP forwarding history is recorded per router. Complete, unchanged polls extend the recorded coverage without creating duplicate route snapshots.
 
 When time travel is active, the **Node Detail Panel** and **Link Detail Panel** adapt automatically:
+
 - An amber banner shows "Viewing at [timestamp]" at the top.
 - Critical state banners (device down / link down) reflect the historical topology state at the playback timestamp.
 - Live traffic polling and boost are suppressed.
 - The Events section filters to ±1 hour around the playback timestamp.
 - Utilization charts show a vertical highlight marker at the playback time.
 
-**What time travel does not reconstruct.** A few things have no history, and the product shows their absence instead of dressing live data as historical:
+**History coverage and limits:**
 
 - **Utilization coloring switches off.** View > Color > By Utilization drops its colors at a historical time — the canvas deliberately does not paint today's traffic onto yesterday's topology. Blank means *not available at this time*, not *no traffic*. Per-link utilization history is still available in the Link Detail Panel's charts, with the playback marker.
 - **LSA header metadata stays live.** The LSDB browser reconstructs LSAs and routes as of the selected time, but age/sequence/checksum have no history; a banner in the browser says they keep live values.
-- **Some path evidence is live.** A stitched multi-domain path at a historical time rebuilds its chain from recorded session and RIB history, and names any evidence that is not historized (L2/port annotations, router-id-resolved entries) as explanation steps — see [Multi-Domain Paths](Device-and-Link-Inspection#multi-domain-paths-bgp-stitched).
-- **Per-peer BGP detail needs full recording.** Peer-failure assessment, hot-potato analysis and per-peer path expansion at a historical time gate on a BMP target having recorded `full` history for the scope; without it they state the missing recording instead of approximating.
+- **EIGRP history is sampled.** The path and routing-table panels distinguish an exact sample, equal observations before and after the selected time, and an earlier sample still within its freshness period. Missing router data makes the affected direction or segment partial or unavailable. An observed empty table and missing coverage are different results. Optional ECMP branches can have less coverage than the primary path.
 
-**Combined with Simulation:** Time Travel and Simulation can be used simultaneously. Activate time-travel from within simulation (clock icon in the simulation bar) or enter simulation from within time-travel (gear icon in the time-travel bar) — both entries sit next to the Go Live button, and your playback position carries over in both directions (entering simulation keeps the timeline where you were; exiting simulation returns the solo time-travel bar to the same position). Both modes then merge into a single combined bar: an amber SIMULATION + blue TIME TRAVEL context ribbon above the playback controls. Advancing through snapshots during playback automatically re-evaluates SPF with the current mutations applied to each historical snapshot (debounced at 500ms for fast playback). The **Go Live** split-button exits both modes at once; its dropdown offers **Exit Time Travel** (stay in simulation) and **Exit Simulation** (stay in time travel).
+**Combining Time Travel and Simulation:** Click the clock in Simulation, or the gear in Time Travel. Your selected time is preserved. A combined bar shows both mode labels, and moving through history reapplies the simulated changes to each snapshot.
+
+**Go Live** exits both modes. Its dropdown also offers **Exit Time Travel** to keep simulating, or **Exit Simulation** to keep viewing history.
+
+For EIGRP simulations, each surviving path retains its own sample time and coverage. Promoting a recorded ECMP alternative does not make it a fresh observation. The explanation identifies it as an installed alternative from the selected historical sample.
 
 ### Refresh DNS
 
 **Tools > Refresh DNS** (admin or engineer; hidden for other roles)
 
 Forces a full re-resolution of all PTR (reverse DNS) records for device router IDs and interface IP addresses. Use this when:
+
 - DNS records have been updated (renumbering, device replacement)
 - New PTR records have been added
 - You want to sync DNS names after zone changes
@@ -61,7 +68,9 @@ The refresh happens asynchronously -- the engine clears its DNS cache and re-res
 
 **Tools > Simulation**, or click the **gear button** in the bottom bar's mode cluster (next to the Time Travel clock).
 
-Simulation (formerly called Engineering Mode) lets you model failure scenarios, cost changes, hypothetical links, and shared risk link group (SRLG) failures on the live topology without affecting the real network. All SPF computation happens server-side using RFC 2328-correct multi-area Dijkstra for OSPF (with inter-area routing via backbone ABRs) and ISO 10589-correct multi-level Dijkstra for IS-IS (with inter-level routing via L1/L2 routers) -- no changes are written to the database.
+Simulation lets you test failures, cost changes, hypothetical links, and shared risk link group (SRLG) failures against the discovered topology. It does not change router configuration or the live topology.
+
+OSPF and IS-IS results use shortest-path calculations over the changed model. EIGRP results use the observed primary and installed alternatives where available; they do not predict a new DUAL calculation. Treat traffic redistribution and path changes as model results when planning maintenance.
 
 **Entering simulation mode:**
 
@@ -71,7 +80,7 @@ When activated, the canvas displays an amber overlay border and a **"SIMULATION"
 
 **Simulating failures and cost changes:**
 
-- **Right-click a link** and select **Simulate Failure** to take the link down in the simulation, or **Change Cost...** to open the CostChangePopover for inline OSPF cost editing on that edge.
+- **Right-click a link** and select **Simulate Failure** to take the link down in the simulation, or **Change Cost...** to edit that edge's OSPF cost.
 - **Right-click a node** and select **Simulate Node Failure** to take the device and all its links down.
 
 **BGP peer failure:**
@@ -108,17 +117,21 @@ When activated, the canvas displays an amber overlay border and a **"SIMULATION"
 
 Manage persistent SRLG definitions that can be reused across simulation sessions. Open via **Admin > Monitoring > SRLG Groups...**. Select a network, then create/edit/delete SRLG groups with named link members. Each SRLG is scoped to a single network and stores its member links in the database. These groups appear in the "Load Saved SRLG" dropdown during simulation.
 
-**SimulationPanel** (right side, 380px):
+**Simulation panel:**
 
-At the left of the tab bar an **instance selector** shows which protocol instance the simulation targets (e.g. "OSPFv3 (IPv6) · pid 0"). The canvas can show several routing instances at once, but a simulation always evaluates against a single instance. When more than one instance is visible, click the selector to switch which one the simulation runs against — this re-scopes the active instance, so the simulation, its scenarios and the area clouds all follow it (the simulated scope always matches what you are looking at). Every instance stays drawn — your checked areas don't change; only the simulation and cloud focus move. The saved topology layout is shared across every protocol instance in the routing domain (positions key on router ID), so node positions stay put when you switch instances. Existing mutations are kept and re-evaluated against the newly selected instance (mutations that don't apply to it are ignored). With a single instance in view it is just a label.
+The **instance selector** at the left of the tab bar chooses the protocol instance being simulated. The canvas can display several instances, but a simulation evaluates one at a time.
 
-The simulation panel has 3 tabs:
+Switching instance keeps the checked areas and node positions. Simulation and area-cloud focus follow the selected instance. Existing changes are retained; changes that do not apply to the new instance are ignored. With only one visible instance, the selector is a label.
+
+The simulation panel has five tabs:
 
 | Tab | Purpose |
 |-----|---------|
-| **Mutations** | Lists all simulated changes (failures, cost overrides, hypothetical routers, hypothetical links, SRLG groups). Add, remove, or toggle individual mutations. Undo/Redo support for iterative exploration. SRLG entries show member count. Includes **Scenario Manager** for saving and loading named mutation sets (see below). |
+| **Mutations** | Lists all simulated changes (failures, cost overrides, hypothetical routers, hypothetical links, SRLG groups). Add, remove, or toggle individual mutations. Undo/Redo support for iterative exploration. SRLG entries show member count. Use the Scenarios tab to save and load sets of changes. |
 | **Impact** | Shows traffic redistribution: before/after utilization per link, congestion risk badges (ok < 80%, warning 80-95%, critical >= 95%). Also shows isolated devices and affected links. |
-| **Paths** | Before/after SPF path comparison for all affected device pairs: cost, route type, and hop-by-hop path. |
+| **Paths** | Compare baseline and simulated paths: cost, route type, and hops. |
+| **Assessment** | Test individual node or link failures in a batch. |
+| **Scenarios** | Save, load, update, or share named sets of changes. |
 
 **Batch failure assessment:**
 
@@ -131,6 +144,7 @@ Results are displayed in a sortable table. Click column headers to sort by devic
 **Scenarios (save/load):**
 
 Simulation supports saving mutation sets as named scenarios for reuse, via the **Scenarios tab** in the simulation panel:
+
 - With mutations active, the tab shows a **"Save current mutations"** row: type a name and click **Save new**, or click **Update "name"** to overwrite the loaded scenario with the current mutations.
 - The list below shows all saved scenarios (own + shared). Click any scenario to load its mutations onto the canvas; hover for share/delete actions on your own scenarios.
 - Scenarios are stored per-user and scoped to the protocol instance or network.
@@ -163,6 +177,7 @@ Osprey supports three export formats for the topology canvas.
 **Topology > Export as PNG**
 
 Exports the current canvas view as a raster image:
+
 - All visible nodes, edges, labels, and area boundary hulls are included.
 - The background uses the active theme color (dark or light).
 - If the grid is enabled (**View > Grid**), the grid pattern is rendered in the export.
@@ -174,6 +189,7 @@ Exports the current canvas view as a raster image:
 **Topology > Export as SVG**
 
 Exports the canvas as a scalable vector graphic:
+
 - Same content as PNG (nodes, edges, labels, area boundaries, grid).
 - Vector output — scales to any size without loss of quality.
 - Theme-aware: background and element colors match the active theme.
@@ -184,6 +200,7 @@ Exports the canvas as a scalable vector graphic:
 **Topology > Export as Visio**
 
 Generates a native Microsoft Visio (.vsdx) file that reproduces the on-screen topology almost exactly (background and grid excluded):
+
 - **Canvas-faithful geometry**: the browser captures the live layout — exact edge curves (including parallel/LAG bows), border-clipped endpoints, and area-boundary hulls — and the server reproduces them. Links are true bezier curves, not straight lines.
 - **Edge-label chips**: cost, interface names and subnets render as the canvas's labels, rotated along each link and kept upright.
 - **Connection points**: every device carries Visio connection points (center + cardinal edges), so the diagram stays connectable/editable in Visio.
