@@ -72,13 +72,14 @@ GRE tunnels form a real IGP adjacency with your network. Osprey receives the ful
 
 **Requirements**: The Osprey server needs IP connectivity to the remote router. The collector-manager runs as root (GRE tunnels require `NET_ADMIN` and `NET_RAW` capabilities).
 
-**On the router side**, configure a GRE tunnel back to Osprey and add it to the IGP. The examples below are verified working configs against Cisco IOS (the adjacency reaches FULL with Osprey's defaults).
+**On the router side**, configure a GRE tunnel back to Osprey and add it to the IGP. The Cisco IOS examples below include the MTU explicitly. The OSPF examples assume a 1500-byte underlay without extra encapsulation such as IPsec. If your path needs a smaller MTU, set the same lower value on the router and in Osprey's recorder form.
 
 Example (Cisco IOS, **OSPFv2**):
 
 ```
 interface Tunnel100
  ip address 10.254.0.2 255.255.255.252
+ ip mtu 1476
  ip ospf 1 area 0
  ip ospf cost 1000
  ip ospf priority 0
@@ -87,14 +88,15 @@ interface Tunnel100
  tunnel mode gre ip
 ```
 
-In the Tunnel Quick-Add form, set **Tunnel IP** = `10.254.0.1/30` (Osprey's end of that /30) and **Tunnel Peer** = `10.254.0.2`.
+In the Tunnel Quick-Add form, set **Tunnel IP** = `10.254.0.1/30`, **Tunnel Peer** = `10.254.0.2`, and **MTU** = `1476` under **Advanced**.
 
-Example (Cisco IOS, **OSPFv3 / IPv6**):
+Example (Cisco IOS, **OSPFv3 over IPv4 GRE**):
 
 ```
 interface Tunnel100
  ipv6 enable
  ipv6 address fe80::2 link-local
+ ipv6 mtu 1476
  ospfv3 1 ipv6 area 0
  ospfv3 cost 1000
  tunnel source <router-wan-ip>
@@ -104,7 +106,23 @@ interface Tunnel100
 
 For OSPFv3, the outer GRE tunnel can use IPv4 or IPv6. Enter **GRE Remote** and **GRE Local** addresses from the same family. On Cisco IOS, use `tunnel mode gre ip` for IPv4 or `tunnel mode gre ipv6` for IPv6.
 
-The addresses inside the tunnel remain IPv6: set **Tunnel IP** to `fe80::1/64` and **Tunnel Peer** to `fe80::2`. Also enter a 32-bit **Router ID**, such as `10.254.0.1`.
+The addresses inside the tunnel remain IPv6: set **Tunnel IP** to `fe80::1/64` and **Tunnel Peer** to `fe80::2`. Also enter a 32-bit **Router ID**, such as `10.254.0.1`. For the IPv4 GRE example, use **MTU** = `1476` in Osprey.
+
+Example (Cisco IOS, **OSPFv3 over IPv6 GRE**):
+
+```
+interface Tunnel100
+ ipv6 enable
+ ipv6 address fe80::2 link-local
+ ipv6 mtu 1448
+ ospfv3 1 ipv6 area 0
+ ospfv3 cost 1000
+ tunnel source <router-ipv6-address>
+ tunnel destination <osprey-server-ipv6-address>
+ tunnel mode gre ipv6
+```
+
+For this example, enter IPv6 **GRE Remote** and **GRE Local** addresses in Osprey and use **MTU** = `1448`. Keep the same inner tunnel addresses and Router ID as above. The smaller MTU accounts for the IPv6 outer header and Linux's encapsulation-limit option.
 
 A router can host an OSPFv2 recorder over IPv4 GRE and an OSPFv3 recorder over IPv6 GRE without an endpoint collision. OSPFv2 and IS-IS recorders use IPv4 GRE.
 
@@ -113,6 +131,7 @@ Example (Cisco IOS, **IS-IS**):
 ```
 interface Tunnel100
  ip address 10.254.0.2 255.255.255.252
+ clns mtu 4000
  ip router isis CORE
  isis circuit-type level-2-only
  isis metric 16777215
@@ -125,11 +144,13 @@ interface Tunnel100
 
 (Omit the two `isis authentication` lines if the recorder uses no authentication. The `key chain OSPREY-ISIS` / `key 1` / `key-string <key>` must be defined globally, and the key-string must match the recorder's key.)
 
-> **MTU**: Match the tunnel MTU at both ends. The form defaults to **1476** for IPv4 GRE and **1448** for IPv6 GRE over a 1500-byte underlay. Linux's IPv6 tunnel adds an encapsulation-limit option, so Cisco's default of 1456 may need changing to `ipv6 mtu 1448`. Use a lower value if the path requires it. An OSPF adjacency stuck in **ExStart** can indicate an MTU mismatch.
+**IS-IS MTU**: IS-IS uses CLNS inside GRE, so `ip mtu` alone does not set its protocol MTU. The example uses `clns mtu 4000` to match Osprey's default IS-IS recorder MTU. Large packets can require outer IPv4 fragmentation on a 1500-byte underlay; that path must allow the fragments through. Osprey reassembles them. The router's tunnel interface must support the chosen CLNS MTU; check it with `show clns interface Tunnel100`. See Cisco's [CLNS MTU command reference](https://www.cisco.com/c/en/us/td/docs/ios/isoclns/command/reference/iso_book/iso_a1.html).
+
+**Check OSPF MTU**: Use `show ip interface Tunnel100` for OSPFv2 or `show ipv6 interface Tunnel100` for OSPFv3. Compare the reported IP MTU with the recorder's **Advanced > MTU** value. A mismatch can leave the adjacency stuck in **ExStart**.
 
 > **Timers and authentication**: Match OSPF hello/dead timers at both ends; Osprey defaults to 10/40 seconds. IS-IS defaults to a 10-second hello and 30-second hold time. Match the configured authentication mode and key on the router and recorder. Use the maximum IS-IS metric, `16777215`, for the monitoring tunnel.
 
-For Cisco IOS IS-IS, use the GRE configuration shown above. Osprey supports IOS's CLNS encapsulation inside GRE and reassembles fragmented packets. You do not need to change the area's `lsp-mtu` to use the recorder.
+Keep the IS-IS process's `lsp-mtu` within the tunnel's CLNS MTU. Do not lower the area's `lsp-mtu` just to fit the 1476-byte OSPF example; it is a separate setting that affects LSP generation throughout the routing process.
 
 ### Method 2: SNMP Discovery
 
