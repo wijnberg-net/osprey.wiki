@@ -126,31 +126,40 @@ For this example, enter IPv6 **GRE Remote** and **GRE Local** addresses in Ospre
 
 A router can host an OSPFv2 recorder over IPv4 GRE and an OSPFv3 recorder over IPv6 GRE without an endpoint collision. OSPFv2 and IS-IS recorders use IPv4 GRE.
 
-Example (Cisco IOS, **IS-IS**):
+Example (Cisco IOS, **IS-IS over IPv4 GRE**, Ethernet MTU **1500**):
+
+The following example is based on a working Cisco IOS recorder connection. It uses a 1500-byte Ethernet underlay and an effective tunnel MTU of **1476 bytes**. Addresses and the IS-IS process name have been replaced with example values. The existing IS-IS process uses wide metrics.
 
 ```
 interface Tunnel100
  ip address 10.254.0.2 255.255.255.252
- clns mtu 4000
+ ip mtu 1476
  ip router isis CORE
  isis circuit-type level-2-only
- isis metric 16777215
- isis authentication mode md5
- isis authentication key-chain OSPREY-ISIS
+ isis metric 16777214
  tunnel source <router-wan-ip>
  tunnel destination <osprey-server-ip>
  tunnel mode gre ip
 ```
 
-(Omit the two `isis authentication` lines if the recorder uses no authentication. The `key chain OSPREY-ISIS` / `key 1` / `key-string <key>` must be defined globally, and the key-string must match the recorder's key.)
+**IS-IS MTU**: The verified IOS configuration uses `ip mtu 1476` and has no explicit `clns mtu` or process-level `lsp-mtu` override. `show clns interface` reports an effective CLNS MTU of **1476**, and the recorder adjacency is **Up**.
 
-**IS-IS MTU**: IS-IS uses CLNS inside GRE, so `ip mtu` alone does not set its protocol MTU. The example uses `clns mtu 4000` to match Osprey's default IS-IS recorder MTU. Large packets can require outer IPv4 fragmentation on a 1500-byte underlay; that path must allow the fragments through. Osprey reassembles them. The router's tunnel interface must support the chosen CLNS MTU; check it with `show clns interface Tunnel100`. See Cisco's [CLNS MTU command reference](https://www.cisco.com/c/en/us/td/docs/ios/isoclns/command/reference/iso_book/iso_a1.html).
+Check your router with `show clns interface Tunnel100` and `show clns neighbors`. Use the reported CLNS MTU to assess IS-IS; the IP MTU alone is not sufficient across platforms. The 1476-byte tunnel payload plus 20 bytes IPv4 and 4 bytes GRE fits the 1500-byte underlay. Larger IS-IS packets can require outer IPv4 fragmentation, which Osprey supports receiving and reassembling. Any firewall on that path must allow those fragments through.
+
+If another router platform rejects the adjacency because its LSP size exceeds the tunnel MTU, check that platform's requirements before changing `lsp-mtu`. That setting affects the routing process, and changing only the tunnel router does not reduce LSPs generated elsewhere. See Cisco's [CLNS and LSP MTU reference](https://www.cisco.com/c/en/us/td/docs/ios/isoclns/command/reference/iso_book/iso_a1.html). Osprey's IS-IS form has no MTU field; **Advanced > MTU** belongs to OSPF recorders.
+
+The verified example uses no authentication. If the network requires MD5, add these interface commands and configure the same key in Osprey:
+
+```
+ isis authentication mode md5
+ isis authentication key-chain OSPREY-ISIS
+```
+
+Define `key chain OSPREY-ISIS`, `key 1`, and `key-string <key>` globally on the router.
 
 **Check OSPF MTU**: Use `show ip interface Tunnel100` for OSPFv2 or `show ipv6 interface Tunnel100` for OSPFv3. Compare the reported IP MTU with the recorder's **Advanced > MTU** value. A mismatch can leave the adjacency stuck in **ExStart**.
 
-> **Timers and authentication**: Match OSPF hello/dead timers at both ends; Osprey defaults to 10/40 seconds. IS-IS defaults to a 10-second hello and 30-second hold time. Match the configured authentication mode and key on the router and recorder. Use the maximum IS-IS metric, `16777215`, for the monitoring tunnel.
-
-Keep the IS-IS process's `lsp-mtu` within the tunnel's CLNS MTU. Do not lower the area's `lsp-mtu` just to fit the 1476-byte OSPF example; it is a separate setting that affects LSP generation throughout the routing process.
+> **Timers and authentication**: Match OSPF hello/dead timers at both ends; Osprey defaults to 10/40 seconds. IS-IS defaults to a 10-second hello and 30-second hold time. Match the configured authentication mode and key on the router and recorder. Use a high IS-IS metric for the monitoring tunnel; the verified example uses `16777214`.
 
 ### Method 2: SNMP Discovery
 
