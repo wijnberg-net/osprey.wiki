@@ -285,12 +285,12 @@ EIGRP discovery uses read-only SNMP access to Cisco's `CISCO-EIGRP-MIB`. Osprey 
 1. Choose **EIGRP** in the recorder form.
 2. Under **Recording**, select one EIGRP AS or **All EIGRP ASes**, and enter seed device addresses, one per line.
 3. Under **SNMP access**, select a credential profile or enter credentials.
-4. Under **Route history**, set the route-table walk interval or leave it empty to inherit the network's discovery interval.
+4. Under **Route history**, review the route-table walk interval. A new recorder starts at the recommended **60 minutes**. Clear the field if it should inherit the network's discovery interval instead.
 5. Save the recorder. It records both IPv4 and IPv6, creating a separate protocol instance for each discovered AS and address family.
 
 **Seeds and recording scope.** Seeds help Osprey discover the first devices. Recording then covers eligible devices throughout the recorder's network, including devices outside the seed list. **All EIGRP ASes** also applies throughout that network. Deleting a device removes its seed address, although a live device can still be discovered again through LLDP/CDP.
 
-**Route history interval.** The minimum is five minutes. A shorter interval records changes sooner and increases SNMP load. The form shows the inherited network and interval, or your override. A successful complete walk provides historical coverage for **twice the interval plus ten minutes**. Adjacency polling has its own faster schedule.
+**Route history interval.** Sixty minutes is the default for a new recorder and provides two hours and ten minutes of historical coverage after a successful complete walk. A shorter interval records changes sooner and increases SNMP load. The minimum is five minutes. Clearing the field preserves the older inheritance behaviour and uses the network's discovery interval, which is often six hours. The form always shows the effective choice. Historical coverage lasts **twice the interval plus ten minutes**. Adjacency polling has its own faster schedule.
 
 Changing the interval requests an immediate walk. **Discover now** also rereads the tables. Route recording continues when traffic-counter collection is switched off.
 
