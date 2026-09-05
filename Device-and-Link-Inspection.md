@@ -14,22 +14,32 @@ Click the device or link to open its full detail panel.
 
 Click any device on the canvas to open the **Node Detail Panel** -- a floating, draggable, resizable panel managed by the Panel Manager. It appears over the canvas and can be repositioned, minimized to the pill bar, or resized via dual-edge handles (see [Panel Management](#panel-management) below).
 
+Read about the [Overview](#device-overview-tab), [Interfaces](#device-interfaces-tab), [Neighbors](#device-neighbors-tab), and [Traffic](#device-traffic-tab) tabs, or the shared [alerts and actions](#device-alerts-and-actions).
+
 ![Node Detail Panel showing a router's identity, the protocols and areas it participates in, and its hardware and software details](images/ug-11-device-details.webp)
 
 **Title bar**: Shows the device name, state, and protocol/role badges. Drag it to move the panel. Use the buttons to minimize or close it; **Escape** minimizes and **Shift+Escape** closes.
 
-**Overview tab**:
+#### Device Overview Tab
 
 - **Identity**: Router ID, IS-IS System ID/NET where applicable, management address, and DNS name. The management-address label explains how the address was selected.
 - **Protocols & Areas**: Each routing process and its areas or levels, with its role badges. EIGRP shows its AS and address family.
 - **Hardware**: Device type, vendor, model, platform, software, and available protocol capabilities.
 - **Evidence**: How Osprey obtained the information: **LSDB read**, **MIB reported**, or **Router exported**.
 
-**Interfaces tab**: Lists interface names and addresses, including IPv4 and IPv6 where available, and discovered LLDP/CDP neighbors.
+#### Device Interfaces Tab
 
-**Neighbors tab**: Lists connected devices with their protocols, areas or levels, state, and costs. A neighbor reached through multiple protocols appears once with a badge for each protocol. Click a neighbor to open its details.
+Lists interface names and addresses, including IPv4 and IPv6 where available, and discovered LLDP/CDP neighbors.
 
-**Traffic tab**: When SNMP data is available, shows interface rates, utilization, and errors, ordered by utilization. Loopbacks are excluded from the traffic totals. Opening the tab activates 10-second boost polling. Click an interface for its utilization history and choose **24h**, **7d**, or **30d**.
+#### Device Neighbors Tab
+
+Lists connected devices with their protocols, areas or levels, state, and costs. A neighbor reached through multiple protocols appears once with a badge for each protocol. Click a neighbor to open its details.
+
+#### Device Traffic Tab
+
+When SNMP data is available, shows interface rates, utilization, and errors, ordered by utilization. Loopbacks are excluded from the traffic totals. Opening the tab activates 10-second boost polling. Click an interface for its utilization history and choose **24h**, **7d**, or **30d**.
+
+#### Device Alerts and Actions
 
 Collapsible **Alerts** and **Events** sections remain available across tabs. They show up to 25 unresolved alerts and 10 recent events. Hover a relative timestamp for the full UTC time.
 
@@ -55,10 +65,14 @@ Click any link on the canvas to open the **Link Detail Panel** -- a floating, dr
 
 **Link metrics**: Link type (P2P, broadcast, etc.) and IGP cost (OSPF cost or IS-IS metric). Asymmetric costs are displayed with both forward and reverse values plus an "asym" warning badge.
 
+#### Link Protocol Tabs
+
 **Multi-protocol tabs** (merged edges only): When a link carries multiple protocols (e.g., OSPFv2 + OSPFv3 + IS-IS on the same wire), a tab bar appears below the header with a **Physical** tab and one tab per protocol. Each protocol tab shows a state dot (green/red). Single-protocol links display the standard layout without tabs.
 
 - **Physical tab** (default): Protocol comparison table showing each protocol's area, cost, and state. Endpoint identities (A/Z with hostname and router ID). Shared physical metadata: DNS, MTU, first seen.
 - **Per-protocol tabs** (e.g., "OSPFv2", "IS-IS"): Protocol-specific addressing (dual-stack IPv4/IPv6 for OSPF; IPv4/IPv6 plus the system ID for IS-IS), cost, link type, and auth type. Timer mismatches are shown as inline warnings only when the two sides disagree — no timer section when everything matches. Detail is lazy-loaded per tab.
+
+#### Link Endpoints and Timers
 
 **Endpoints (A/Z)** (single-protocol links): Each endpoint is displayed in a compact card showing:
 
@@ -67,6 +81,8 @@ Click any link on the canvas to open the **Link Detail Panel** -- a floating, dr
 - Interface speed displayed on the right
 
 **IGP Timers** (single-protocol links): A side-by-side comparison table of timer settings for both endpoints. For OSPF: Hello Interval, Dead Interval, Auth Type, Network Type, Cost, and Speed. For IS-IS: Hello Interval, Hold Time, Metric, Circuit Type, and Speed. Mismatches are highlighted in amber with a warning icon. Requires the SNMP poller to have walked the OSPF-MIB or ISIS-MIB interface table.
+
+#### Link Traffic and Errors
 
 **Traffic section** (when SNMP is configured):
 
@@ -80,6 +96,8 @@ Click any link on the canvas to open the **Link Detail Panel** -- a floating, dr
 
 - Per-endpoint error and discard counters: In Errors, Out Errors (with rate per second), In Discards, Out Discards
 - Highlighted with a red background and border for visibility
+
+#### Link Alerts and Actions
 
 **Alerts section** (collapsible, lazy-loaded):
 

@@ -149,7 +149,7 @@ Create reusable SNMP credential templates:
 - **v2c profiles**: Named community string
 - **v3 profiles**: Username, authentication (MD5/SHA), privacy (DES/AES)
 
-Profiles can be referenced by multiple SNMP targets and collectors, eliminating credential duplication.
+Profiles can be referenced by multiple SNMP targets and recorders, eliminating credential duplication.
 
 > **Security**: All SNMP credentials (community strings, v3 auth/priv passwords) are encrypted at rest in the database using AES-256-GCM when `OSPREY_ENCRYPTION_KEY` is configured. The Debian installer generates this key automatically. API responses always mask credentials with `***`.
 
@@ -309,7 +309,7 @@ Immutable record of all administrative actions:
 - **Export**: CSV download
 - **Retention**: Configurable in System Settings (default: 90 days)
 
-Every admin action is automatically logged: creating users, modifying alert rules, changing system settings, enabling/disabling collectors, deleting devices, DNS refresh triggers, and more.
+Every admin action is automatically logged: creating users, modifying alert rules, changing system settings, enabling/disabling recorders, deleting devices, DNS refresh triggers, and more.
 
 ### Backup & Restore
 
@@ -341,7 +341,7 @@ Osprey offers two backup levels:
 
 #### Export Configuration
 
-Click **Export Configuration** to download a JSON file with hierarchy, collectors, users, alert rules, SNMP targets, and system settings. This backup is designed for quick migration — after restoring, topology is automatically re-discovered by the collectors.
+Click **Export Configuration** to download a JSON file with hierarchy, recorders, users, alert rules, SNMP targets, and system settings. This backup is designed for quick migration — after restoring, topology is automatically re-discovered by the recorders.
 
 #### Export Database
 

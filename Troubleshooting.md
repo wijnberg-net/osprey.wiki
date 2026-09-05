@@ -1,5 +1,44 @@
 ## 14. Troubleshooting
 
+Start with the panel's selection, mode, and data status. Then check the relevant source. Service logs are useful once you know which part of collection or display is failing.
+
+### Report Missing or Disabled
+
+1. Check the areas selected in the sidebar and the report's own network or protocol selector.
+2. Read the disabled entry's explanation. Some reports require a particular protocol; the LSDB Browser also needs access to original protocol data that BGP-LS does not provide.
+3. For MPLS and EVPN reports, confirm that the corresponding services have been discovered. These entries appear when matching data is available.
+4. Check whether the action requires an engineer or administrator account. A role restriction differs from missing source data.
+
+See [Reports](Reports#7-reports) for each report's requirements and [MPLS Discovery](Setting-Up-Topology-Discovery#mpls-discovery-te-tunnels-l3vpns--l2vpn-pseudowires) or [EVPN setup](Setting-Up-Topology-Discovery#evpn-visibility-automatic) for service discovery.
+
+### Recorder Running but Topology Incomplete
+
+1. Open the area's recorder cards and inspect the last received data, area verification, and any **incomplete** or **unreachable** reason.
+2. Confirm the source covers the intended protocol instance and area or level. A source homed elsewhere can cover the area without being managed there.
+3. Compare a known router and its neighbors with the map. Check that their areas are selected and that [node filters](Topology-Canvas#hiding-nodes) are not hiding them.
+4. Check the discovery method's limits: SNMP depends on the router's MIBs and reachable devices; BGP-LS depends on the export and its completion status.
+
+Keep the distinction between collection failure and a network fault. Use [Collector Status](Setting-Up-Topology-Discovery#collector-status) to identify the source to investigate and [No Topology Data](#no-topology-data) for connection and service checks.
+
+### Path Incomplete or Unavailable
+
+1. Check source and destination, address family, routing domain, selected areas, and live/historical mode.
+2. Read the path explanation's stopping reason. Missing next-hop information or area coverage can prevent a complete answer even when traffic is working.
+3. Inspect the affected router's routing information. For paths crossing AS boundaries, also check the relevant BGP peers and routes.
+4. In Time Travel, confirm historical coverage for the routers involved. A current route does not fill a gap in past observations.
+
+Follow [Failed Path Diagnostics](Device-and-Link-Inspection#failed-path-diagnostics) for protocol-specific checks. A calculated path is not a packet test; use its [stated interpretation](Device-and-Link-Inspection#what-the-drawn-path-means) when assessing reachability.
+
+### History Missing or Incomplete
+
+1. Check the selected time and the panel's available history window. Data from before recording began cannot be recovered by enabling recording now.
+2. Identify the missing history: topology, interface utilization, BGP routes, or EIGRP forwarding samples. They are collected separately.
+3. For BGP Replay, check the BMP target's history mode and prefix filter. **Candidate paths** requires **full** history; a best-path history cannot reconstruct unrecorded alternatives.
+4. For EIGRP, read the sample time and per-router coverage. A missing sample differs from an observed empty routing table.
+5. Check [retention settings](Administration#retention-section). Utilization history is configured in the network's Enrichment panel. Longer retention preserves future data for longer; it does not restore records already removed.
+
+Some information has no historical view. For example, MPLS overlays are hidden during Time Travel, utilization coloring switches off, and available LSA header metadata remains live. See [Time Travel](Tools#time-travel) for the detailed limits.
+
 ### Cannot Log In
 
 - **First installation**: Use `admin` / `admin` only before the required password change. Afterwards, use your chosen password.
@@ -26,7 +65,7 @@
 - **Collector manager logs**: `sudo journalctl -u osprey-collector-manager -f` -- look for "starting collector" or error messages.
 - **Engine logs**: `sudo journalctl -u osprey-engine -f` -- look for snapshot processing messages ("processing snapshot for area...").
 - **NATS connectivity**: Verify NATS is running: `sudo systemctl status nats-server`. Check that both the engine and collector-manager can connect (look for "connected to NATS" in their logs).
-- **Hierarchy mismatch**: If you deleted and re-created hierarchy entities (networks, areas), inspect the collector/status rows beneath the affected area in the hierarchy sidebar. Expand the area to find a collector that still references the old scope, then edit, disable or delete it there.
+- **Hierarchy mismatch**: If you deleted and re-created hierarchy entities (networks, areas), inspect the recorder/status rows beneath the affected area in the hierarchy sidebar. Expand the area to find a recorder that still references the old scope, then edit, disable or delete it there.
 
 ### No Traffic Data
 

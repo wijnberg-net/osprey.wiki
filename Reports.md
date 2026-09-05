@@ -152,7 +152,7 @@ Common features:
 - **Search filter**: Filter by advertising router, link ID, or content.
 - **Auto-refresh toggle**: Enable to automatically refresh the LSDB view every 30 seconds when topology updates occur. A manual **Refresh** button is also available.
 
-> **Note**: Age, Sequence Number and Checksum are live protocol header fields. They exist only where a GRE collector received the LSA over a real adjacency (the engine persists them); an LSDB reconstructed from SNMP walks has the LSA contents but no live headers. Where headers exist, the browser shows them as **Age / Seq# / Cksum** columns, with partial coverage disclosed as a count ("live LSA headers on X of Y shown"); where none exist, the summary bar states "(LSAge, SeqNo, Checksum not available)" instead of rendering zeroes that would look like freshly flooded LSAs.
+> **Note**: Age, Sequence Number and Checksum are live protocol header fields. They exist only where a GRE recorder received the LSA over a real adjacency (the engine persists them); an LSDB reconstructed from SNMP walks has the LSA contents but no live headers. Where headers exist, the browser shows them as **Age / Seq# / Cksum** columns, with partial coverage disclosed as a count ("live LSA headers on X of Y shown"); where none exist, the summary bar states "(LSAge, SeqNo, Checksum not available)" instead of rendering zeroes that would look like freshly flooded LSAs.
 
 The browser follows the [Time Travel](Tools#time-travel) clock: at a historical time, topology and route LSAs reconstruct as of that moment, and the view refetches when you move the clock. Header metadata is not historized — a banner states that age/seq/checksum keep live values.
 
@@ -292,7 +292,7 @@ No badge is shown when no ROA set is loaded.
 
 The expansion follows the time-travel clock. At a historical time it serves the candidates recorded then, which requires a BMP target recording **full** history (`history_mode: "full"`) for the AS — without it no candidates were recorded at that time, the path count reads 0 and rows offer no expansion.
 
-##### BGP Change Replay
+#### BGP Change Replay
 
 Hover a route row and click the **↺ replay** button to open the change replay for that prefix — a focused view of how that one route changed over time. It requires BGP history recording (a BMP target with a history mode other than *off* — see the target's settings), and it works on the same timeline as [Time Travel](Tools#time-travel): there is no second clock. The window opens as a fixed span (±12 hours) around the moment you were looking at.
 
@@ -302,7 +302,9 @@ Hover a route row and click the **↺ replay** button to open the change replay 
 - **Compare**: click **Compare** to pin the current time as *T1*, then scrub the timeline — the view lists exactly what changed between T1 and where you scrub to (paths added, removed, or with new attributes). Useful for confirming "what did this maintenance window actually change".
 - **Candidate paths** (full mode only): if the BMP target records **full** history (all received paths, not just the winner), a panel lists every candidate path from each peer at the cursor time, with the selected best one marked — so you can see *why* the best path changed (for example, the previous best peer withdrew, or a higher-local-preference path arrived). On best-path-only targets this panel shows a short "requires full mode" note instead. Candidate lanes carry the **ROA badge** too, validated against the authorizations that were loaded **when that candidate appeared** — updating your ROA set never rewrites what an old candidate was.
 
-**Importing a ROA set**: An administrator or engineer can import route-origin authorizations through the API. Use JSON with a `roas` array. Each entry has `asn`, `prefix`, and optional `maxLength` fields, for example `{"roas":[{"asn":64500,"prefix":"192.0.2.0/24","maxLength":24}]}`. Each `source` label identifies a separate snapshot; importing that source again replaces its previous contents.
+##### Importing a ROA Set
+
+ An administrator or engineer can import route-origin authorizations through the API. Use JSON with a `roas` array. Each entry has `asn`, `prefix`, and optional `maxLength` fields, for example `{"roas":[{"asn":64500,"prefix":"192.0.2.0/24","maxLength":24}]}`. Each `source` label identifies a separate snapshot; importing that source again replaces its previous contents.
 
 ```bash
 curl --fail-with-body --cacert /path/to/osprey-ca.crt \
@@ -429,6 +431,58 @@ These events can be attached to a related device or link incident. They do not o
 
 If a BMP target disconnects, its EVPN observations are flagged **stale** and the panel says so -- Osprey never presents last-known state as live.
 
+#### MPLS-TE Tunnels
+
+**Reports > Routing > MPLS-TE Tunnels**
+
+Use this panel to inspect discovered traffic-engineering tunnels and locate their endpoints. It requires [MPLS discovery](Setting-Up-Topology-Discovery#mpls-discovery-te-tunnels-l3vpns--l2vpn-pseudowires) through SNMP. The menu entry appears when tunnels have been discovered.
+
+1. Select the relevant network and areas in the sidebar.
+2. Open the report and check each tunnel's head, transit, or tail role, administrative state, operational state, and signalling protocol.
+3. Select a tunnel to draw its head-to-tail arc on the canvas. An active arc is animated; a down tunnel uses a broken red line.
+
+The arc identifies the tunnel endpoints. It does not establish the complete hop-by-hop route through the core. If an endpoint is outside the visible topology, check the selected areas and the endpoint's discovery coverage. The overlay is available in live mode only.
+
+#### L3VPNs
+
+**Reports > Routing > L3VPNs**
+
+Use this panel to find which provider-edge (PE) routers participate in a discovered Layer 3 VPN. It requires [MPLS discovery](Setting-Up-Topology-Discovery#mpls-discovery-te-tunnels-l3vpns--l2vpn-pseudowires) and router support for the VRF MIB tables.
+
+Select a VPN to inspect its sites and highlight them on the canvas. Osprey groups VRFs by their route-target relationships. A full-mesh VPN draws membership connections between sites; a hub-and-spoke VPN draws them from the hub.
+
+These connections describe VPN membership, not the forwarding path through the core. A site marked **off-view** is outside the displayed topology; that label alone does not mean it is down. Per-VRF route counts are shown only when the router supplies its VRF performance table. A missing route total does not mean the VRF has no routes.
+
+If no VPNs appear, check MPLS discovery, SNMP access to the PEs, and the MIBs those routers expose. The canvas overlay is live-only.
+
+#### VPWS Wires
+
+**Reports > Routing > VPWS Wires**
+
+Use this panel to inspect point-to-point pseudowires. It requires [MPLS discovery](Setting-Up-Topology-Discovery#mpls-discovery-te-tunnels-l3vpns--l2vpn-pseudowires) and pseudowire information from the endpoint routers.
+
+Select a wire to inspect its endpoint PEs, VC ID, attachment circuits, per-end status, and signalling label: **LDP**, **static**, or **EVPN**. When both endpoints can be placed, the canvas draws an arc between them.
+
+A **half-wire** means Osprey has not identified the far-end PE. The known peer address remains visible, but there is no complete endpoint arc. Check discovery of that peer before treating the missing half as a failed service. A known endpoint outside the selected areas may also be marked **off-view**.
+
+The arc describes the wire's endpoints and reported status; it does not trace its path through the provider network. The overlay is hidden in Time Travel.
+
+#### VPLS Instances
+
+**Reports > Routing > VPLS Instances**
+
+Use this panel to inspect the members of a multipoint Layer 2 VPN. It requires [MPLS discovery](Setting-Up-Topology-Discovery#mpls-discovery-te-tunnels-l3vpns--l2vpn-pseudowires) and pseudowire information from the participating PEs.
+
+Select an instance to see its member PEs, per-site pseudowire counts, and membership connections on the canvas. Read the mesh badge alongside the members:
+
+| Badge | Meaning |
+|---|---|
+| **Full** | The observed pseudowires establish a complete mesh among the discovered members |
+| **Partial** | The observed mesh is incomplete |
+| **Membership unknown** | There is not enough information to establish mesh completeness |
+
+Partial or unknown membership needs investigation of both service state and monitoring coverage. Check SNMP access to every expected PE and whether sites are outside the current view. Osprey does not infer a hub-and-spoke design from an incomplete mesh. Membership lines are live-only and do not trace packet forwarding.
+
 #### EIGRP Topology
 
 **Reports > Routing > EIGRP Topology** -- appears only on networks with a discovered EIGRP instance.
@@ -447,7 +501,7 @@ Checks the displayed topology for issues. Results are grouped into 5 categories,
 
 - **Down Links** (error severity): Links in a non-operational state.
 - **Asymmetric Costs** (warning severity): Links where forward and reverse IGP costs differ.
-- **Isolated Devices** (error severity): Routers with no active adjacencies (excludes collector nodes).
+- **Isolated Devices** (error severity): Routers with no active adjacencies (excludes recorder nodes).
 - **Single-Homed Routers** (info severity): Devices with only one link (potential SPOFs).
 - **ABR Anomalies** (warning severity): ABRs with unexpected area memberships.
 
@@ -542,7 +596,7 @@ Detects MTU mismatches between interfaces on opposite ends of a link. Requires t
 - Click any row to highlight the affected link on the canvas.
 - CSV export filename: `mtu-mismatch-report.csv`.
 
-MTU mismatches are common on links between routers using different default MTUs (e.g., jumbo frames on one side, 1500 on the other). While OSPF uses `interface MTU` from the DBD exchange to detect this at adjacency formation, the MTU Mismatch report provides a topology-wide overview without requiring a GRE collector.
+MTU mismatches are common on links between routers using different default MTUs (e.g., jumbo frames on one side, 1500 on the other). While OSPF uses `interface MTU` from the DBD exchange to detect this at adjacency formation, the MTU Mismatch report provides a topology-wide overview without requiring a GRE recorder.
 
 The MTU value also appears in the **Link Detail Panel** OSPF Configuration section and as a hidden column in **Reports > Inventory > Interfaces** (toggle via column picker).
 

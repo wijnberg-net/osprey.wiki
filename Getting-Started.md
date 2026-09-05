@@ -56,7 +56,7 @@ Osprey runs in both privileged and unprivileged LXC containers.
 features: nesting=1
 ```
 
-GRE collectors create tunnel interfaces via netlink and capture packets with raw sockets. On kernel 6.x, `CAP_NET_ADMIN` and `CAP_NET_RAW` within the container's user namespace are sufficient — both are kept by default in Proxmox unprivileged containers. If GRE tunnel creation fails with a permission error, AppArmor may be blocking netlink operations. Resolve by adding:
+GRE recorders create tunnel interfaces via netlink and capture packets with raw sockets. On kernel 6.x, `CAP_NET_ADMIN` and `CAP_NET_RAW` within the container's user namespace are sufficient — both are kept by default in Proxmox unprivileged containers. If GRE tunnel creation fails with a permission error, AppArmor may be blocking netlink operations. Resolve by adding:
 
 ```
 lxc.apparmor.profile: unconfined
@@ -78,6 +78,19 @@ Open your browser to `https://your-server/` (port 443). Accept the self-signed c
 On first login, you must change the default password before continuing. Enter `admin` as the current password and choose a new one. The default policy requires at least 8 characters, an uppercase letter, a number, and a special character.
 
 A yellow banner also appears while you use the default `admin` username. Its **Change Password** form lets you change the password again. Dismissing the banner hides it for the current session. Administrators can also manage passwords under **Admin > Users & Security > Users**.
+
+### Your First Working Topology
+
+Use this route after installing Osprey and changing the initial password. Creating a network and adding recorders requires an administrator or engineer account.
+
+1. [Create a network and protocol instance](Setting-Up-Topology-Discovery#creating-the-hierarchy). For example, create a network called **Production** and an instance for your existing OSPF process.
+2. [Choose a discovery method](Setting-Up-Topology-Discovery#3-setting-up-topology-discovery). Use SNMP if the router exposes the required database through SNMP, or GRE if you can configure a monitoring adjacency. Follow that method's setup instructions and router example.
+3. Open the area's recorder card and [check its status](Setting-Up-Topology-Discovery#collector-status). Confirm that data is arriving and that the recorder covers the intended area. A green process indicator alone is not enough.
+4. [Select the area](Topology-Canvas#selecting-an-area) in the sidebar. Locate a known router and one of its expected neighbors. Click them to inspect their identities and links.
+5. [Enable SNMP traffic monitoring](Setting-Up-Topology-Discovery#snmp-traffic-monitoring) if you also want interface rates and utilization. This is separate from receiving the topology.
+6. Open a [link's traffic graph](Device-and-Link-Inspection#traffic-graphs-mrtg-style). Check its latest sample and direction. Allow a polling interval for new counters to arrive.
+
+You should now have a topology you can compare with your routers, plus traffic measurements where SNMP access is available. Continue with [common tasks](Tools#common-tasks), or use [No Topology Data](Troubleshooting#no-topology-data) if the first area stays empty.
 
 ### Mobile and Touch
 
@@ -105,7 +118,7 @@ In practice, the Autonomous System and default Routing Domain are created automa
 
 1. **Create a Network** (e.g., "Production") -- this auto-creates a default AS (65000) and a default Routing Domain ("default", type global) behind the scenes.
 2. **Add a Protocol Instance** under the network (e.g., OSPF process 1 or IS-IS instance "CORE").
-3. **Add an Area** (OSPF area or IS-IS level) with a collector to start discovering topology (see [Section 3](Setting-Up-Topology-Discovery#3-setting-up-topology-discovery)).
+3. **Add an Area** (OSPF area or IS-IS level) with a recorder to start discovering topology (see [Section 3](Setting-Up-Topology-Discovery#3-setting-up-topology-discovery)).
 
 The sidebar shows the result: a network, the protocol instances underneath it, and each instance's areas with a badge per discovery method.
 
@@ -116,3 +129,40 @@ You only need to create additional Routing Domains manually if you have VRFs or 
 ![The + menu on a network row, offering Add Protocol Instance and Add Routing Domain](images/ug-03-add-menu.webp)
 
 > **Tip**: Admin and engineer users see small action icons (add, edit, delete) when hovering over hierarchy items in the sidebar. Operator-role users can browse the hierarchy and view topology but cannot modify it.
+
+### Understanding Data Quality
+
+Before interpreting a map, report, or path, check **what is selected**, **where its data came from**, and **when it was observed**. A working recorder can still cover only part of your network.
+
+#### Scope and Sources
+
+The checked areas in the sidebar determine the visible topology. Some panels also have their own network, AS, protocol, or address-family selector. Check both selections when two views seem to disagree.
+
+| Source | What it contributes | What else you may need |
+|---|---|---|
+| GRE recorder | OSPF or IS-IS link-state data received through an adjacency | SNMP for interface counters and device details |
+| SNMP recorder | Routing information exposed by the router's MIBs | Additional router access where the MIB or selected seed gives only partial coverage |
+| BGP-LS source | Router-exported nodes, links, and prefixes | GRE for original LSA/LSP headers; SNMP for traffic counters |
+| BMP target | BGP peers and routes exported by the monitored sessions | A history mode that records the detail you want to replay |
+| SNMP enrichment | Interface rates, hardware details, LLDP/CDP neighbors, and supported service information | The relevant per-network discovery settings and router MIB support |
+
+Device details label the source as **LSDB read**, **MIB reported**, or **Router exported**. These labels explain how the information was obtained. See the [glossary](Configuration-Reference#glossary) for the terms used throughout the guide.
+
+#### Freshness and Missing Values
+
+| What you see | How to read it | What to check next |
+|---|---|---|
+| Recorder **running** | Its process is active | Last received data and area verification on the recorder card |
+| **Stale**, **partial**, or **incomplete** | Some information is old or missing | The panel's source, timestamp, and stated reason |
+| A blank rate or unavailable utilization | No usable measurement is shown | SNMP target, sample time, interface mapping, and live/historical mode |
+| A measured rate of zero | The displayed sample records no traffic for that interval | Whether that interval and direction match your question |
+| An empty report | No rows are available for the current selection and filters | Scope, filters, source support, and collection status |
+| An unchanged topology | No change is visible | Recorder freshness; a stable network does not need to change to remain healthy |
+
+A missing value is not evidence of a healthy or idle network. Conversely, missing coverage does not prove a network fault. Follow the reason shown by the panel before changing router configuration.
+
+#### Paths, Overlays, and History
+
+A path can be calculated from topology or assembled from recorded routing decisions. Read its explanation and any incomplete segments before using it to assess reachability. [Path interpretation](Device-and-Link-Inspection#what-the-drawn-path-means) describes the differences. A service overlay shows VPN membership or tunnel endpoints; it does not necessarily trace the links carrying packets.
+
+In [Time Travel](Tools#time-travel), check the selected time and the coverage notes in the panel. Topology, traffic, BGP, and EIGRP history are recorded separately. One can be available while another is missing. Simulation results describe the model at the selected time; they are not measurements of a change applied to routers.

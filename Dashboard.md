@@ -9,8 +9,8 @@ When you first log in (or when no hierarchy item is selected in the sidebar), yo
 Shows system status and counts of key resources.
 
 - **Status indicator**: A colored dot and label showing one of:
-  - **Healthy** (green) -- all infrastructure (DB, NATS) is reachable, the engine is running, all enabled collectors are running, and no areas are stale.
-  - **Degraded** (yellow) -- infrastructure is up but the engine is unresponsive, some collectors have issues, some SNMP targets are failing, or one or more areas are stale (not receiving updates).
+  - **Healthy** (green) -- all infrastructure (DB, NATS) is reachable, the engine is running, all enabled recorders are running, and no areas are stale.
+  - **Degraded** (yellow) -- infrastructure is up but the engine is unresponsive, some recorders have issues, some SNMP targets are failing, or one or more areas are stale (not receiving updates).
   - **Unhealthy** (red) -- the API, database, or NATS is unreachable.
   - **Checking** (gray, pulsing) -- initial health check in progress.
 - **Counters**: Networks, Areas, Devices, Links, Collectors (running/total), and SNMP Targets (active/total).

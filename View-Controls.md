@@ -113,6 +113,6 @@ The tray has two tabs for all users, and a third admin-only tab:
 
 - **Events**: Live topology events (device/link additions, removals, state changes) and correlated incidents. Events arrive via WebSocket in real time. New events trigger a badge count and the list auto-scrolls to the latest entry.
 - **Alerts**: Currently firing and acknowledged alerts with severity badges. Acknowledge or resolve alerts directly from this tab.
-- **Logs** (admin only): Real-time application log viewer streaming logs from all Osprey services (engine, API, collector-manager, SNMP poller, collectors). Includes level filtering (debug/info/warn/error), service filtering, and text search. Consecutive identical log messages are collapsed with a "(message repeated N times)" counter to reduce noise. Auto-scroll can be toggled on/off.
+- **Logs** (admin only): Real-time application log viewer streaming logs from all Osprey services (engine, API, collector-manager, SNMP poller, recorders). Includes level filtering (debug/info/warn/error), service filtering, and text search. Consecutive identical log messages are collapsed with a "(message repeated N times)" counter to reduce noise. Auto-scroll can be toggled on/off.
 
 > **Tip**: The Logs tab replaces the need for `journalctl` for day-to-day operational debugging directly from the browser.

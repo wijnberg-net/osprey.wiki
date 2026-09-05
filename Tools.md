@@ -1,5 +1,60 @@
 ## 8. Tools
 
+### Common Tasks
+
+These procedures connect the panels used for everyday investigation and maintenance. Check the [scope, source, and freshness of the data](Getting-Started#understanding-data-quality) before drawing a conclusion.
+
+#### Investigating an Outage
+
+1. Open **Alerts > Active Alerts** and note the affected device or link and the event time. If you acknowledge an alert, that records attention; it does not repair the fault.
+2. Find the related [incident](Alerts-and-Incidents#incident-correlation) in the dashboard or Activity Tray. Expand it to see the grouped symptoms and proposed root cause.
+3. Open the affected [device](Device-and-Link-Inspection#node-detail-panel) or [link](Device-and-Link-Inspection#link-detail-panel). Compare neighbor states, protocol states, and traffic. Check whether the source itself has lost contact.
+4. Use [Time Travel](#time-travel) to compare the topology before and after the event. Confirm historical coverage for the devices involved.
+5. Use [Topology Diff](Reports#topology-diff) to list changes, and inspect a [path](Device-and-Link-Inspection#spf-path-visualization) between affected endpoints. Read any missing-data explanation before concluding that traffic was unreachable.
+6. Export the relevant report or topology for your incident record. Click **Go Live** when finished and check the current state.
+
+Incident correlation is a starting point for investigation. A monitoring outage can remove visibility without proving a device or circuit failed.
+
+#### Preparing Network Maintenance
+
+Administrators and engineers can manage maintenance windows. Simulation itself evaluates the discovered model and does not apply router changes.
+
+1. Select the affected areas and confirm that the devices, links, and traffic samples are current.
+2. Open **Tools > Simulation** and check the protocol instance selector.
+3. Add the planned link, node, or peer failures. For a shared failure such as several circuits in one duct, use an [SRLG](#simulation-mutations-tab) containing those links.
+4. Inspect [Impact](#simulation-impact-tab) for isolated devices and estimated utilization. Read the traffic estimate's available data and limitations.
+5. Inspect [Paths](#simulation-paths-tab) for changed or broken routes. Check important source/destination pairs as well as the summary.
+6. Save the changes in [Scenarios](#simulation-scenarios-tab) so the same case can be reviewed again. A saved scenario stores the simulated changes; later results depend on the topology used when it is loaded.
+7. If appropriate, create a [maintenance window](Alerts-and-Incidents#maintenance-windows) with the intended scope and times. This suppresses matching alerts; it does not perform the maintenance.
+8. Return to live mode before checking the actual change. Compare the observed result with the simulation and investigate any differences.
+
+#### Explaining a Route Change
+
+For BGP, this workflow requires recorded history covering the time and prefix in question. Enabling history now does not reconstruct earlier changes.
+
+1. Open **Reports > Routing > BGP Routes**. Select the relevant AS and routing domain, then find the prefix.
+2. Check the selected route's peer, next hop, and AS path. Use [Route Explanation](Device-and-Link-Inspection#route-explanation) when investigating how the route contributes to an end-to-end path.
+3. Open the row's **↺ replay** action to view [BGP Change Replay](Reports#bgp-change-replay).
+4. Step through the events around the reported change. Compare the old and new next hop and AS path, and look for a peer-state change or withdrawal.
+5. Use **Compare** to compare two times. If the target recorded **full** history, inspect **Candidate paths** to see the alternatives that were recorded.
+6. Check other affected prefixes in [BGP AS Flow](Reports#bgp-as-flow) when you need the broader AS view.
+
+For OSPF, IS-IS, or EIGRP, start with the device's routing table and path explanation, then compare the available history in Time Travel. The available detail depends on the protocol and recording method.
+
+#### Stopping or Replacing a Recorder
+
+Use these steps for a recorder whose management actions are available. You need an administrator or engineer account. Check all sources covering the area before stopping one: another recorder may continue updating the same topology.
+
+1. Expand the area's **GRE**, **SNMP**, or **BGP-LS** label and identify the source you intend to replace. A recorder shown as covering another area must be managed from its home area.
+2. Note its protocol, area or level, endpoints, and credentials. Follow the relevant [discovery procedure](Setting-Up-Topology-Discovery#3-setting-up-topology-discovery) for the replacement. A replacement GRE recorder must have a valid tunnel endpoint combination; do not assume duplicate tunnels can run together.
+3. When the two sources can coexist, verify the replacement's data before pausing the old recorder. Otherwise, plan for the collection gap during the switch.
+4. Pause the old recorder and confirm its status becomes **stopped**. Check that the intended replacement supplies current data for the area.
+5. Keep the paused configuration while validating the replacement. Delete it when it is no longer needed. Removing that configuration is separate from deleting the area or its topology.
+
+Pausing a topology recorder does not pause [SNMP enrichment and traffic polling](Setting-Up-Topology-Discovery#snmp-traffic-monitoring). Pausing regular SNMP polling also does not stop every on-demand request. Historical data remains subject to its configured retention.
+
+If a recorder has no management actions, check the [IS-IS bootstrap ownership rules](Setting-Up-Topology-Discovery#is-is-bootstrap-to-strict-per-area-recorders). If area deletion is blocked, follow the named source dependency instead of repeatedly trying to delete it.
+
 ### Search (Ctrl+K)
 
 **Tools > Search** or press `Ctrl+K` / `Cmd+K`.
@@ -127,13 +182,35 @@ The simulation panel has five tabs:
 
 | Tab | Purpose |
 |-----|---------|
-| **Mutations** | Lists all simulated changes (failures, cost overrides, hypothetical routers, hypothetical links, SRLG groups). Add, remove, or toggle individual mutations. Undo/Redo support for iterative exploration. SRLG entries show member count. Use the Scenarios tab to save and load sets of changes. |
-| **Impact** | Shows traffic redistribution: before/after utilization per link, congestion risk badges (ok < 80%, warning 80-95%, critical >= 95%). Also shows isolated devices and affected links. |
-| **Paths** | Compare baseline and simulated paths: cost, route type, and hops. |
-| **Assessment** | Test individual node or link failures in a batch. |
-| **Scenarios** | Save, load, update, or share named sets of changes. |
+| [Mutations](#simulation-mutations-tab) | Review, enable, disable, or remove simulated changes. |
+| [Impact](#simulation-impact-tab) | Inspect isolated devices, affected links, and estimated traffic redistribution. |
+| [Paths](#simulation-paths-tab) | Compare baseline and simulated paths: cost, route type, and hops. |
+| [Assessment](#simulation-assessment-tab) | Test individual node or link failures in a batch. |
+| [Scenarios](#simulation-scenarios-tab) | Save, load, update, or share named sets of changes. |
 
-**Batch failure assessment:**
+#### Simulation Mutations Tab
+
+Open **Tools > Simulation > Mutations** to review the changes in the current scenario. Add failures or hypothetical elements using the action buttons and canvas context menu described above.
+
+Use each entry's checkbox to include or exclude it, or remove it when it is no longer part of the case. Undo and Redo let you compare successive choices. An SRLG represents a set of links that fail together; check its members before using it for a shared-risk assessment.
+
+Check the protocol instance selector before interpreting results. Changes outside that instance may be retained in the list without affecting its calculation. Use **Scenarios** to save the set of changes.
+
+#### Simulation Impact Tab
+
+Open **Tools > Simulation > Impact** after adding changes. Review isolated devices, affected links, and estimated traffic redistribution. Utilization badges use **ok** below 80%, **warning** from 80% to below 95%, and **critical** at 95% or above.
+
+Compare before and after values and inspect the affected links. An estimate depends on the available traffic measurements and model; it does not guarantee spare capacity during a real change. Where BGP traffic is estimated from prefix counts, read that label before treating the value as measured traffic.
+
+If the result seems unexpectedly empty, check the selected instance, enabled mutations, discovery coverage, and available traffic data. A missing measurement is not zero utilization.
+
+#### Simulation Paths Tab
+
+Open **Tools > Simulation > Paths** to compare baseline and simulated routes. Use the category filters to inspect broken, increased-cost, decreased-cost, new, or rerouted paths. Compare the hop list and cost, and note any hypothetical elements marked **[SIM]**.
+
+Read the path explanation when data is incomplete. OSPF and IS-IS use the changed topology model. EIGRP can use recorded installed alternatives but does not predict a new DUAL calculation. In Time Travel, those alternatives retain the coverage and sample time of the historical data.
+
+#### Simulation Assessment Tab
 
 Open the **Assessment** tab in the simulation panel to run a batch assessment. This iterates every link or every node in the topology, simulates individual failure for each, and shows which devices become unreachable (isolated from the network).
 
@@ -141,7 +218,7 @@ Only failures that cause actual device isolation are shown — redundant links/n
 
 Results are displayed in a sortable table. Click column headers to sort by devices lost or entity name. Use **Export CSV** to download the full assessment for offline analysis.
 
-**Scenarios (save/load):**
+#### Simulation Scenarios Tab
 
 Simulation supports saving mutation sets as named scenarios for reuse, via the **Scenarios tab** in the simulation panel:
 
@@ -150,7 +227,7 @@ Simulation supports saving mutation sets as named scenarios for reuse, via the *
 - Scenarios are stored per-user and scoped to the protocol instance or network.
 - Use scenarios to preserve pre-validated maintenance plans, compare alternative failure mitigation strategies, or share standard test cases across sessions.
 
-**Workflow example:**
+#### Trying a Simulation
 
 1. Click the **gear button** in the bottom bar (or Tools > Simulation).
 2. Right-click a core link and select **Simulate Failure**.

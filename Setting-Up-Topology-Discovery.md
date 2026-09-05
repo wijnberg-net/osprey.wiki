@@ -16,7 +16,7 @@ The **LSDB Browser** shows live LSA header fields only where a GRE recorder rece
 
 ### Creating the Hierarchy
 
-Before adding collectors, create the network hierarchy in the sidebar.
+Before adding recorders, create the network hierarchy in the sidebar.
 
 **Step 1 -- Create a Network:**
 
@@ -41,19 +41,19 @@ This automatically creates a hidden Autonomous System (ASN 65000) and a default 
 
 **Step 3 -- Add an Area with a Collector:**
 
-Areas (OSPF areas or IS-IS levels) are created together with their first collector through the **Tunnel Quick-Add** dialog. Hover over the Protocol Instance, click **+**, and select **Add Area**. This opens a dialog where you can specify the area ID (or IS-IS level), area type, and collector configuration all at once. See Method 1 or Method 2 below.
+Areas (OSPF areas or IS-IS levels) are created together with their first recorder through the **Tunnel Quick-Add** dialog. Hover over the Protocol Instance, click **+**, and select **Add Area**. This opens a dialog where you can specify the area ID (or IS-IS level), area type, and recorder configuration all at once. See Method 1 or Method 2 below.
 
 Alternatively, if you need additional routing domains (for VRFs or L3VPNs), hover over the network, click **+**, and select **Add Routing Domain**.
 
-> **Tip**: You can also add collectors to existing areas. Hover over an area in the sidebar, click the **+** icon, and choose **Add Recorder** (for GRE) or **Add Recorder (SNMP)**. An area can have both a GRE collector and an SNMP collector simultaneously.
+> **Tip**: You can also add recorders to existing areas. Hover over an area in the sidebar, click the **+** icon, and choose **Add Recorder** (for GRE) or **Add Recorder (SNMP)**. An area can have both a GRE recorder and an SNMP recorder simultaneously.
 
 ### Method 1: GRE Tunnel Discovery
 
 GRE tunnels form a real IGP adjacency with your network. Osprey receives the full link-state database and tracks changes in real time. OSPFv2, OSPFv3, and IS-IS are all supported -- the Tunnel Quick-Add dialog adapts based on the parent protocol instance.
 
 1. Open the Tunnel Quick-Add dialog by either:
-   - Hovering over a **Protocol Instance** in the sidebar, clicking **+**, and selecting **Add Area** (creates both the area and the collector).
-   - Hovering over an existing **Area** in the sidebar, clicking **+**, and selecting **Add Recorder** (adds a GRE collector to an existing area).
+   - Hovering over a **Protocol Instance** in the sidebar, clicking **+**, and selecting **Add Area** (creates both the area and the recorder).
+   - Hovering over an existing **Area** in the sidebar, clicking **+**, and selecting **Add Recorder** (adds a GRE recorder to an existing area).
 2. Select **GRE** as the discovery mode (this is the default).
 3. Fill in the required fields:
    - **GRE Remote**: The router address used as the GRE tunnel endpoint. It must be reachable from Osprey.
@@ -64,7 +64,7 @@ GRE tunnels form a real IGP adjacency with your network. Osprey receives the ful
    - **Router ID**: Osprey's OSPF router ID. Router IDs are always 32-bit dotted-decimal, even for OSPFv3. For OSPFv2 it defaults to the tunnel-local IP when left blank; for OSPFv3 there is no IPv4 address to derive it from, so the field is required (it appears in the P2P Addressing section, not under Advanced). For IS-IS, this field is replaced by **NET** (Network Entity Title, e.g., `49.0001.0192.0168.0001.00`).
    - **Hello/Dead intervals**: Timer values (OSPF defaults: 10s hello, 40s dead; IS-IS defaults: 10s hello, 30s hold).
    - **Cost, Priority, MTU, TTL**: Fine-tuning parameters. IS-IS uses wide metrics by default (range 1--16777215).
-   - **Authentication**: None, simple password, or MD5/SHA-HMAC with key ID. (OSPFv3 uses IPsec for authentication external to the protocol, so in-protocol authentication is hidden for v3 collectors. IS-IS supports HMAC-MD5 (RFC 5304) and HMAC-SHA-256 (RFC 5310, with key ID), configured directly in the IS-IS Configuration section; the recorder signs its Hellos, SNPs, and its own LSP, and logs — but never drops — incoming PDUs that fail verification.)
+   - **Authentication**: None, simple password, or MD5/SHA-HMAC with key ID. (OSPFv3 uses IPsec for authentication external to the protocol, so in-protocol authentication is hidden for v3 recorders. IS-IS supports HMAC-MD5 (RFC 5304) and HMAC-SHA-256 (RFC 5310, with key ID), configured directly in the IS-IS Configuration section; the recorder signs its Hellos, SNPs, and its own LSP, and logs — but never drops — incoming PDUs that fail verification.)
 5. If creating a new area:
    - **OSPF**: Enter the **Area ID** (e.g., `0.0.0.0` for backbone; you can also use integer notation like `0` which auto-converts to dotted-decimal) and **Area Type** (normal, stub, or NSSA). The recorder uses this type for its OSPF Hello option bits — stub/NSSA neighbors reject Hellos with mismatched options (RFC 2328) — and a recorder added to an existing area inherits that area's type automatically.
    - **IS-IS**: Select the **Level** (Level 1, Level 2, or Level 1/2) from the dropdown.
@@ -202,7 +202,7 @@ Bootstrap is deliberately default-off and requires both controls:
    `osprey-collector-manager`. This setting is read once at process start and is the global
    kill switch.
 2. Edit one enabled IS-IS Level 2 SNMP parent, keep **Crawl multi-level** enabled, and check
-   **Bootstrap strict per-area recorders**. Existing collectors without this explicit
+   **Bootstrap strict per-area recorders**. Existing recorders without this explicit
    per-parent opt-in never change behavior during an upgrade.
 
 The parent card shows progress:
@@ -237,7 +237,7 @@ When there is only one diagnostic line, it is shown directly without an expander
 A verified recorder's freshness uses its latest successful data update or verification. An unchanged topology can therefore remain fresh. **Pending**, **Unreachable**, or **Incomplete LSDB** takes precedence over the freshness timestamp.
 
 Prometheus exposes the same facts on the collector-manager endpoint (port 9091):
-`osprey_snmp_isis_area_verification` is a one-hot current verdict per collector and area,
+`osprey_snmp_isis_area_verification` is a one-hot current verdict per recorder and area,
 and `osprey_snmp_isis_bootstrap_areas` reports the active parent's desired and acknowledged
 counts. The latter returns to zero after handoff; durable completion remains on the parent
 card and in the audit log.
@@ -274,7 +274,7 @@ same rollback sequence is a hard downgrade precondition: broad parent healthy fi
 L1 children disabled second, package downgrade last. Take a database backup and
 retain the original encryption key before any rollback or downgrade.
 
-> **Tip**: Credential Profiles let you save named SNMP credential templates for reuse across multiple collectors and SNMP targets. Create them under **Admin > Monitoring > Credential Profiles**.
+> **Tip**: Credential Profiles let you save named SNMP credential templates for reuse across multiple recorders and SNMP targets. Create them under **Admin > Monitoring > Credential Profiles**.
 
 #### EIGRP recording
 
@@ -313,34 +313,34 @@ Each area shows one aggregated status dot. Click its right-aligned acquisition-m
 (**GRE**, **SNMP**, or **BGP-LS**) to open the management block and see every recorder:
 
 - **Green (running)**: The recorder is running. Also check its data freshness and area verification.
-- **Blue pulsing (discovering)**: SNMP collector is actively crawling/discovering neighbors.
+- **Blue pulsing (discovering)**: SNMP recorder is actively crawling/discovering neighbors.
 - **Yellow pulsing (starting)**: Initializing GRE tunnel or SNMP session.
 - **Gray pulsing (pending)**: Configuration saved but not yet picked up by the collector-manager.
 - **Gray solid (stopped)**: Disabled by user.
-- **Red (error)**: Failed -- open the management block to see the collector and full error.
+- **Red (error)**: Failed -- open the management block to see the recorder and full error.
 - **Yellow (unreachable/incomplete)**: The process may still be running, but this area's
   source verification failed. The card distinguishes an unreachable source from an
   incomplete LSDB; its Diagnostics section preserves the stable backend reason code.
 
-For operator-managed collectors, administrators and engineers use the actions in the expanded management block:
+For operator-managed recorders, administrators and engineers use the actions in the expanded management block:
 
-- **Edit** (pencil icon): Modify the collector configuration. Saving restarts the collector with the new settings.
-- **Toggle** (pause/play icon): Enable or disable the collector. The collector-manager handles start/stop within 10 seconds.
-- **Delete** (trash icon): Remove the collector after confirmation.
+- **Edit** (pencil icon): Modify the recorder configuration. Saving restarts the recorder with the new settings.
+- **Toggle** (pause/play icon): Enable or disable the recorder. The collector-manager handles start/stop within 10 seconds.
+- **Delete** (trash icon): Remove the recorder after confirmation.
 
 Active, pre-handoff IS-IS bootstrap children show no actions. Completed Auto-created
 children are operator-managed and show the normal actions. A covering recorder homed in
 another area is informational/read-only here; manage it from its home area.
 
-To retire an auto-created IS-IS Level 1 recorder, pause it and verify that it stops. A covering BGP-LS source can then take over. Pausing preserves the area, history, and layouts. Delete the recorder or area separately if you also want to remove those records.
+To retire an auto-created IS-IS Level 1 recorder, pause it and verify that it stops. A covering BGP-LS source can then take over. Pausing preserves the area, history, and layouts. Deleting a recorder removes its configuration; deleting the area is a separate action. Follow [Stopping or Replacing a Recorder](Tools#stopping-or-replacing-a-recorder) before removing a source.
 
-> **Tip**: When multiple collectors exist on the same area (for example GRE plus SNMP),
+> **Tip**: When multiple recorders exist on the same area (for example GRE plus SNMP),
 > the area dot summarizes them while the expanded block preserves each source's exact
 > state and evidence.
 
 ### SNMP Traffic Monitoring
 
-Separately from topology discovery, Osprey polls device interfaces for traffic statistics (utilization, errors, discards). This is handled by the SNMP Poller service, which is independent of the topology collectors.
+Separately from topology discovery, Osprey polls device interfaces for traffic statistics (utilization, errors, discards). This is handled by the SNMP Poller service, which is independent of the topology recorders.
 
 Set up SNMP targets under **Admin > Monitoring > SNMP Targets**:
 
@@ -627,13 +627,6 @@ Osprey discovers MPLS state from the routers over SNMP, inside the normal poll c
 
 There is no force-walk mode. Older networks that used the former `Auto` mode were migrated to `On`, preserving their probe-gated behavior.
 
-**Viewing the results:**
-
-- **Reports > Routing > MPLS-TE Tunnels** — appears only on networks with discovered tunnels. Clicking a tunnel lifts an abstract arc from headend to tailend on the canvas (marching ants when up, broken red dash when down). The arc is an overlay plane above the physical links — it does not claim to trace the hop-by-hop path.
-- **Reports > Routing > L3VPNs** — appears only on networks with discovered VRFs. Clicking an L3VPN highlights its PE sites and draws membership edges (a full interconnect for mesh, a star from the hub for hub-spoke). The edges show *control-plane VPN membership* (who shares the VPN, from route-targets), not the data path — the traffic rides the core LSPs.
-- **Reports > Routing > VPWS Wires** — appears only on networks with discovered point-to-point pseudowires. Each wire lists its two endpoint PEs, VC ID, per-end status and a signalling chip (LDP / static / EVPN). Clicking a wire draws its endpoint arc on the canvas. A **half-wire** has an unknown far-end PE. Its peer address is listed, but no complete arc is drawn.
-- **Reports > Routing > VPLS Instances** — appears only on networks with discovered multipoint L2VPNs. Each instance lists its member PEs with a mesh-completeness badge (full / partial / membership unknown); clicking draws membership edges between the member PEs, the same visual grammar as L3VPNs.
+**Viewing the results:** Open the report for the discovered service: [MPLS-TE Tunnels](Reports#mpls-te-tunnels), [L3VPNs](Reports#l3vpns), [VPWS Wires](Reports#vpws-wires), or [VPLS Instances](Reports#vpls-instances). These entries appear when the corresponding data is available. Each report explains its status labels and canvas overlay.
 
 A tunnel reroute/drop, a VRF going down, or a pseudowire going down feeds incident correlation as a **symptom** attached to the co-incident link/PE failure — never as a root cause. A pseudowire symptom carries **both** endpoint routers, so it attaches to an incident at either end of the wire.
-
-> **Notes**: All overlays are live-only (hidden in time travel). Per-VRF route counts require the agent's VRF performance table, which some virtual images (e.g. Cisco IOL) omit — those L3VPNs list their sites without a route total. A pseudowire arc asserts the wire's endpoints and status, nothing about which core links carry it — the PSN path is not traced.
