@@ -25,6 +25,12 @@ The SSH proxy prefers modern algorithms and offers legacy fallbacks for older de
 
 On the first connection to a device, Osprey records its SSH host key (Trust On First Use). On later connections it checks the device still presents the same key. If the key has **changed**, Osprey refuses the connection and shows a red banner in the terminal — this protects against man-in-the-middle attacks.
 
+![SSH terminal refusing a connection because the offered host-key fingerprint differs from the stored fingerprint](images/ug-22-ssh-host-key-warning.png)
+
+A changed key is not proof of an attack: the device may have been replaced or
+given a new SSH key. If you cannot independently verify the change, leave the
+connection blocked. Do not clear the stored key just to dismiss the warning.
+
 If the change is expected — the device was **re-keyed or replaced** (RMA, certificate rotation) — an **administrator** can resolve it from the terminal. The banner shows the **stored** and **offered** key fingerprints; verify out-of-band that the offered fingerprint is the device's real new key, then click **Clear stored key & reconnect** and confirm. Osprey removes the stored key, reconnects, and trusts the device's current key. The action is recorded in the audit log (who cleared which key, and when). Non-administrators see the warning but must ask an administrator to clear the key.
 
 ### Session Recording

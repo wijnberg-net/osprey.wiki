@@ -1,6 +1,6 @@
 ## 12. Keyboard Shortcuts
 
-Access the full shortcut reference via **Help > Keyboard Shortcuts** or press `?`.
+Open **Help > Keyboard Shortcuts** or press `?` for a quick reference. The tables below also cover panel and cloud controls.
 
 ### Navigation Shortcuts
 

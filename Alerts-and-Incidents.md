@@ -14,6 +14,18 @@ Create additional alert rules under **Admin > Monitoring > Alert Rules**. The Al
 
 ![The Alert Rule Manager: each rule with its severity, the event type it matches, its scope, notification channels and enable toggle](images/ug-20-alert-rules.webp)
 
+#### Creating an Alert Rule
+
+Admins and engineers can open **Admin > Monitoring > Alert Rules** and create a rule from a template or from scratch.
+
+1. Give it a descriptive name, such as “Core link removed”, and choose a severity.
+2. Select the event to watch. For this example, use `link_removed`; `link_*` also matches other link changes and will be noisier. Traffic and interface-error templates provide the relevant threshold fields.
+3. Choose the network and, if needed, a narrower scope. Check the **Watching** summary before saving.
+4. Set a **Cooldown**, the minimum time between repeated alerts for the same entity. **Custom** accepts seconds. This limits repetition; it is not a delay before the first alert.
+5. Select notification channels and, for each, whether to notify on firing, resolution, or both. Save the rule and check that it is enabled.
+
+A channel's **Test** button checks delivery, not whether your rule matches an event. If an expected alert is missing, check its event type, scope, threshold, cooldown, maintenance windows, and [ignored alerts](#managing-alerts).
+
 #### Alert Bell
 
 The bell icon in the top-right header shows the count of firing alerts (displays "9+" when more than 9 are active). Click the bell to open a dropdown panel showing up to 20 active alerts. Each alert in the dropdown displays:
@@ -31,6 +43,18 @@ The dropdown closes when you click outside it or press Escape.
 
 **Alerts > Alert History**: Opens the Activity Tray on the Alerts tab with the filter set to All, for browsing current and past alerts.
 
+| Action | Effect |
+|---|---|
+| **Ack** | Records that someone is handling the alert. It does not fix or resolve the condition. |
+| **Resolve** | Closes this alert instance. A later matching event can raise another alert. |
+| **Ignore** | Closes the alert and permanently suppresses this rule for this particular entity. Use it only when you also want to stop future matching alerts. |
+| **Delete** | Removes the alert record; it does not suppress the rule. Requires an admin or engineer. |
+| **Clear all** | Deletes all alert records, not just the rows in your current filter. Requires an admin or engineer. |
+
+All roles can acknowledge, resolve, and ignore alerts. A link's alerts can appear together across areas or address families. Group actions apply to the group's alerts; **Ignore** suppresses the rule-and-entity combinations represented in that group, not every possible future rule for the link.
+
+**Undo Ignore:** ask an admin or engineer to open **Admin > Monitoring > Alert Rules > Ignored Alerts** and remove the suppression. The next matching event can then raise an alert again. Resolving an alert or deleting its record does not undo an existing suppression.
+
 **Admin > Monitoring > Notification Channels** (admin or engineer): Configure where alerts are sent:
 
 - **Webhook**: POST JSON to any URL (custom headers supported)
@@ -40,6 +64,12 @@ The dropdown closes when you click outside it or press Escape.
 - **In-App**: Delivered via the activity tray (no external configuration needed)
 
 Each channel has a **Test** button that sends a real test notification to verify delivery. If delivery fails, the specific error is displayed (e.g., SMTP connection refused, HTTP 404).
+
+#### Webhook Payload
+
+Generic webhooks send a JSON object with `alert_id`, `rule` (the rule's name), `severity`, `status`, `summary`, and `fired_at`. `router_id` is included when the alert has one. Use `alert_id` to associate notifications about the same alert; `fired_at` remains its firing time, including in a resolution notification.
+
+A configured message template adds a `message` field; it does not replace the JSON envelope. Templates use Go template syntax, for example `{{.rule}}: {{.summary}}`. Test delivery to your receiver before relying on a custom template.
 
 ### Incident Correlation
 
@@ -68,7 +98,7 @@ The incident names both islands (which recorders see which routers) and classifi
 
 Where you see it:
 
-- **Sidebar**: the area row shows a pulsing **SPLIT** chip (amber = degraded, red = critical); hover it for the incident summary naming the islands.
+- **Sidebar**: the area row shows a pulsing **SPLIT** chip (amber = degraded, red = critical); use its question-mark help for the incident summary naming the islands.
 - **Topology canvas**: a warning banner appears at the top when a visible area is partitioned, and every link gets a colored halo per island — each island is tinted by the recorder that still sees it, so the split is visible at a glance. Both islands stay on the map (each recorder's data coexists; a link's reporting recorder is also shown in its detail panel).
 - **Activity tray**: the incident appears with a "partition" badge. Expand it to see the consequence, each island's recorders and routers (click a router to highlight it on the canvas — the island dots match the canvas halo colors), and once healed, why it resolved.
 

@@ -86,6 +86,10 @@ The selected icon pack, per-device-type defaults, and per-device icon overrides 
 
 Vendor stencils from Cisco, Juniper, Arista, Fortinet, and others are supported. Both geometry-based shapes and EMF-embedded icons are converted.
 
+#### Assigning Icons to Roles
+
+To set defaults for an imported pack, open **Icon Library**, select a role (**Router**, **ABR**, **ASBR**, **ABR+ASBR**, or **Switch**), then click an icon. **Unassign** removes a role assignment. To use the same artwork for a second role, duplicate the icon and assign the copy. Administrators can delete imported packs from the library; this removes the pack, not just its selection on your canvas.
+
 #### Per-Device Icon Overrides
 
 Right-click any device on the canvas to access icon overrides:

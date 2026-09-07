@@ -2,6 +2,15 @@
 
 Start with the panel's selection, mode, and data status. Then check the relevant source. Service logs are useful once you know which part of collection or display is failing.
 
+| Symptom | Start here |
+|---|---|
+| An expected alert is missing | Check the rule's event, scope, threshold and cooldown, then maintenance windows and [Ignored Alerts](Alerts-and-Incidents#managing-alerts). |
+| An alert exists but no notification arrived | Test its [notification channel](Alerts-and-Incidents#managing-alerts), then check that the rule uses that channel for the relevant firing or resolution action. |
+| SSH will not connect | Check reachability, credentials, and the terminal's error. For a changed host key, follow [host-key verification](SSH-Terminal#host-key-verification); do not clear the key just to bypass the refusal. |
+| No L2 neighbors appear | Check the [network's L2 configuration](Setting-Up-Topology-Discovery#per-network-l2-configuration), credentials, polling status, and whether the devices expose LLDP/CDP observations. |
+| An MPLS or EVPN report is absent | Follow [Report Missing or Disabled](#report-missing-or-disabled) and the linked discovery requirements. |
+| Backup or restore fails | Preserve the error and check [Backup & Restore](Administration#backup--restore), especially available disk space and encryption-key requirements, before retrying. |
+
 ### Report Missing or Disabled
 
 1. Check the areas selected in the sidebar and the report's own network or protocol selector.

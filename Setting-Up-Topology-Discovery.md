@@ -47,6 +47,14 @@ Alternatively, if you need additional routing domains (for VRFs or L3VPNs), hove
 
 > **Tip**: You can also add recorders to existing areas. Hover over an area in the sidebar, click the **+** icon, and choose **Add Recorder** (for GRE) or **Add Recorder (SNMP)**. An area can have both a GRE recorder and an SNMP recorder simultaneously.
 
+### Editing or Deleting the Hierarchy
+
+Admins and engineers can edit or delete hierarchy entries using the buttons that appear when hovering over a sidebar row. Use **Edit** to change an existing entry; deleting and recreating it is not a rename.
+
+Deletion permanently removes the selected entry and its children. Read the confirmation carefully, especially when deleting a network or protocol instance. If a recorder assigned elsewhere still discovers this scope, disable or rescope that recorder first; Osprey refuses the deletion while that conflict remains.
+
+Where offered, **Also delete topology history** removes the associated historical data too. Leave it unchecked to retain history, but do not expect discovery to reconnect it later: rediscovered entries receive new identities, and old identity-bound history and alert scopes are not automatically reattached. Retained history for deleted areas can be purged later through the administrator API, not from a recreated sidebar entry.
+
 ### Method 1: GRE Tunnel Discovery
 
 GRE tunnels form a real IGP adjacency with your network. Osprey receives the full link-state database and tracks changes in real time. OSPFv2, OSPFv3, and IS-IS are all supported -- the Tunnel Quick-Add dialog adapts based on the parent protocol instance.
@@ -428,8 +436,19 @@ The L2 toggle button in the toolbar renders discovered switches and L2 adjacenci
 **Interaction:**
 
 - Click an L2 edge to open the **L2 Link Detail Panel**, showing LLDP/CDP adjacency details, capabilities, and protocol.
+- Where parallel L2 links are grouped under a **LAG** marker, click it to inspect the member links and ports. The grouping does not by itself prove that the devices have configured a port channel.
 - Right-click context menu guards prevent actions that do not apply to L2-only devices (RIB, SSH, SPF tree).
 - L2 topology auto-refreshes via WebSocket when changes are detected.
+
+### Network Enrichment
+
+Open **Enrichment** from a network's sidebar row to check its SNMP capabilities and coverage. Each card shows whether a capability is enabled and the health of its observations. Expand a card for its interval and settings; enabled does not necessarily mean that data has been received.
+
+For SNMP discovery, click the uncovered-device count when offered to see which devices lack coverage. Check their targets and credentials before changing discovery settings. **Run discovery now** requests an immediate interface-discovery pass; it does not reset the network or create a GRE recorder.
+
+Administrators can use the SNMP section's **Enabled / Paused** button to pause or resume polling for this network. Existing observations remain visible when polling is paused, so check their age before using them. Capability and credential changes also require an administrator.
+
+See [L2 configuration](#per-network-l2-configuration) for neighbor discovery and [MPLS discovery](#mpls-discovery-te-tunnels-l3vpns--l2vpn-pseudowires) for service-specific requirements.
 
 ### Per-Network L2 Configuration
 
@@ -454,10 +473,10 @@ Create and manage profiles under **Admin > Monitoring > Credential Profiles**. T
 
 **L2 data management:**
 
-Right-click a network in the sidebar for data management options:
+These actions require an administrator:
 
-- **Reset L2 Data** -- deletes all L2 neighbor and discovered neighbor data for the network. Useful after credential changes or when L2 data has become stale.
-- **Reset Crawler Queue** -- clears pending crawl targets for the network without affecting existing L2 neighbor data.
+- **Clear L2 Data** — hover over the network's sidebar row to find this button. It deletes the network's L2 neighbor and discovered-neighbor data; enabled discovery can populate it again.
+- **Reset queue** — open the network's **Enrichment > Advanced** section. It clears the switch crawler's discovered-target records so targets can be reconsidered, without deleting existing L2 neighbor data.
 
 ### Multi-Protocol Devices
 
@@ -557,8 +576,8 @@ Once connected, BGP peers appear within seconds and routes populate as Route Mon
 
 **Step 4 -- View BGP data:**
 
-- **BGP Peers**: Reports > Routing > BGP Peers (or right-click a BMP target > View Peers)
-- **BGP Routes**: Reports > Routing > BGP Routes (or right-click a BMP target > View Routes)
+- **BGP Peers**: Reports > Routing > BGP Peers (or right-click a BMP target > Show Peers)
+- **BGP Routes**: Reports > Routing > BGP Routes (or right-click a BMP target > Show Routes)
 - **Live updates**: Peer state changes (up/down) and route count changes are pushed to the browser via WebSocket -- no page refresh needed.
 
 > **Route reflectors**: A reflector can provide a broad view of the AS, but its Loc-RIB contains its own selected routes. Visibility still depends on export policy, address families, and the routes the reflector receives. It is not every client's complete set of alternatives.
@@ -608,7 +627,7 @@ Check the stated cause before reconnecting. Recovery needs a fresh session and a
 
 BGP-LS recorder rows are read-only and appear as **BGP-LS ·** followed by the target or peer name. Change settings on the source itself. Deleting the source removes its projection and recorder row.
 
-BGP-LS devices count toward the license node limit. A large export can exceed the 32-node evaluation allowance; see [License](Administration#license-section) for grace and admission behavior.
+BGP-LS devices count toward the license node limit. A large export can exceed the 32-node evaluation allowance, which has no grace period and refuses the excess at discovery; see [License](Administration#license-section) for admission behavior.
 
 ### MPLS Discovery (TE Tunnels, L3VPNs & L2VPN Pseudowires)
 

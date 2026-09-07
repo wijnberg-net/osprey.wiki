@@ -35,6 +35,9 @@ database:
   password: ${OSPREY_DB_PASSWORD}  # From environment
   max_connections: 40          # Per-service pool size (5 services x 40 = 200 total)
   ssl_mode: disable            # disable | require | verify-ca | verify-full
+  synchronous_commit: "on"    # Keep commit durability; advanced PostgreSQL tuning
+
+event_retention_days: 90      # Fallback when retention.events_days has no valid system setting
 
 nats:
   url: ${OSPREY_NATS_URL}     # nats://localhost:4222

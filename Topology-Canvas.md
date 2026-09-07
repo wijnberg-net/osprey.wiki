@@ -11,7 +11,7 @@ The topology canvas shows devices as nodes and routing adjacencies as links. Sel
 | **Pan** | Click and drag on empty canvas |
 | **Zoom** | Mouse wheel (scroll up = zoom in) |
 | **Zoom in/out** | Click the +/- icons in the menu bar (top-right) |
-| **Node/label size** | Click the circled ⊖/⊕ icons in the menu bar (top-right, left of search). Shrinks or enlarges all node icons and labels **in place** — positions and zoom stay put, so shrinking frees up room on the links for cost, interface and IP labels. Also available as View > Size Down/Up; View > Size Reset restores 100%. |
+| **Node/label size** | Click the circled ⊖/⊕ icons in the menu bar (top-right, left of search). Shrinks or enlarges all node icons and labels **in place** — positions and zoom stay put, so shrinking frees up room on the links for cost, interface and IP labels. Also available under **View > Size** as **Size Down**, **Size Up**, and **Size Reset** (restores 100%). |
 | **Fit to screen** | Click the fit-to-screen icon in the menu bar (top-right) |
 | **Select device** | Left-click a node (opens Node Detail Panel) |
 | **Select link** | Left-click an edge (opens Link Detail Panel) |
@@ -42,16 +42,31 @@ Osprey uses force-directed layout by default. The **bottom bar** contains the la
 **Layout actions** in the bottom bar:
 
 - **Re-layout** runs the selected algorithm again.
-- **Layout picker** loads a named layout. A layout marked **(default)** is shared across the routing domain's protocol instances.
-- **Save** updates the active layout. A warning dot means it has unsaved changes.
-- The arrow beside Save offers **Save as new layout...** and **Revert to saved positions**. With no active layout, Save asks for a new name.
-- Administrators can delete a layout using the **X** in the picker.
+- **Layout picker** opens the shared library. The same layouts are available whether you open one area, a whole network, or several networks together. Existing layouts appear here too. The owner's name helps distinguish layouts with the same name.
+- **Save** updates your active layout. Administrators can also update another user's layout. For everyone else, Save asks for a name and creates a separate copy. A warning dot means there are unsaved changes.
+- The arrow beside Save offers **Save as new layout...** and **Revert to saved positions**. Saving from a smaller selection preserves the saved positions and hidden nodes outside that selection. Save as also preserves these when copying an existing layout, and never overwrites a layout just because its name matches.
 
 A layout saves node positions, zoom and pan, hidden nodes, and node/label size. Dragging a node or changing its size marks the active layout as modified.
 
 **Snap-to-grid**: Enable the "Snap" checkbox in the bottom bar to lock dragged nodes to a grid. Choose grid spacing (10px, 20px, or 40px) from the adjacent dropdown.
 
-Drag nodes to adjust their position. Layout positions are scoped to the protocol instance level, so positions saved in one area view are shared when switching to another area under the same OSPF process or IS-IS instance.
+Drag nodes to adjust their position, then save when you are happy with the arrangement.
+
+#### Share a Standard Layout
+
+1. Arrange the topology and choose **Save as new layout...**. Give the layout a name that tells colleagues what it is for.
+2. An administrator can open the layout picker and click the star, **Set as shared default**.
+3. Other users can select it from the same library. It opens automatically for users who have not chosen a layout themselves. Choosing another layout changes only their own selection.
+
+The shared default is marked **(default)**. Changing networks or areas does not change your chosen layout. Devices with saved positions keep them; devices the layout does not cover receive an initial position that you can adjust.
+
+#### Delete or Restore a Layout
+
+The owner or an administrator can click the **X** beside a layout. Osprey asks for confirmation, then moves it to **Deleted layouts…** in the same picker. Other users can no longer select it.
+
+To recover it, open **Deleted layouts…** and click **Restore** beside its name. Owners can restore their own layouts; administrators can restore any layout. Positions and other saved settings are preserved. If its name has been reused, the recovered layout gets a distinct name. Restoring does not replace the current shared default; an administrator can set it as the default again.
+
+Deleted layouts stay recoverable without a database restore. This applies to deletions made with this feature; it cannot recover layouts permanently deleted by older versions.
 
 ### MiniMap
 
@@ -93,7 +108,7 @@ You can hide devices from the canvas:
 - **View > Filters > Hide Failed Nodes**: Hides isolated/unreachable devices.
 - **View > Filters > Hide Unconnected**: Hides devices with zero connected edges.
 - **View > Filters > Vendor**: Filter to show only a specific vendor. A submenu lists all discovered vendors; select one, or choose "All Vendors" to reset.
-- **View > Filters > Role**: Filter to show only ABRs or ASBRs. Select "All Roles" to reset.
+- **View > Filters > Role**: Choose **ABRs Only** or **ASBRs Only**. Select **All Roles** to reset.
 - **View > Filters > Unhide All**: Resets all filters at once (also available in the bottom bar).
 
 Hidden nodes are indicated by an "Unhide (N)" badge in the bottom bar. Click it to restore all hidden nodes.

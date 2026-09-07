@@ -97,7 +97,13 @@ osprey auth reset-password admin --db-url "postgres://osprey:<pw>@localhost:5432
 osprey auth enable-local-login --db-url "..."
 # Disable a compromised provider and revoke its users' sessions:
 osprey auth disable-provider <name> --db-url "..."
+# Remove a lost second factor for one account:
+osprey auth reset-mfa admin --db-url "..."
+# Emergency only: remove mandatory MFA enrollment for all roles:
+osprey auth clear-mfa-requirement --db-url "..."
 ```
+
+Use the real database connection string in place of `...`. Prefer resetting the affected account's MFA over relaxing the policy for everyone. After recovery, enroll a new factor and restore any MFA requirement you removed under **Admin > System Settings > Authentication**.
 
 #### Account Security panel
 
@@ -162,8 +168,8 @@ BMP targets are managed directly from the sidebar. Create a BGP protocol instanc
 1. Hover over a BGP protocol instance in the sidebar and click **+** > **Add Target**.
 2. Enter a name, router IP, and RIB mode in the quick-add dialog.
 3. The target appears under the protocol instance with a status indicator.
-4. Right-click a target for options: **View Peers**, **View Routes**, **Copy IP**, or **Delete**.
-5. Toggle enable/disable with the inline toggle button.
+4. Right-click a target for **Show Peers**, **Show Routes**, or **Copy Router IP**.
+5. Hover over its row to edit, enable/disable, or delete the target.
 
 **RIB modes**: `loc_rib` (router's best paths), `adj_rib_in_post` (all received routes post-policy), `none` (peer monitoring only).
 
@@ -237,7 +243,7 @@ Administrative distance (AD) determines which protocol's routes are preferred wh
 - **BGP History**: Days to keep BGP best-path, peer and full-RIB history partitions (range 1--365, default: 90).
 - **User Sessions**: Days to keep user session records (range 1--365, default: 90).
 
-> **Note**: Utilization history retention (for MRTG-style traffic graphs) is configured per network in the Enrichment panel, not in the Retention section.
+- **Interface Stats**: Days to keep utilization-history partitions for traffic graphs (range 1--365, default: 30). This is a global retention setting, separate from per-network polling intervals in Enrichment.
 
 #### SNMP Settings (per network)
 
@@ -273,7 +279,7 @@ The LLDP/CDP and crawling ON/OFF toggles are also available inline in the networ
 
 Global sign-in settings that apply across every identity provider. Per-provider OIDC/SAML/LDAP setup itself lives on the separate **Admin > Users & Security > Authentication** page -- see [Single Sign-On (SSO)](#single-sign-on-sso) above.
 
-- **External URL**: The canonical HTTPS address of this Osprey installation; every provider's redirect URI derives from it.
+- **Osprey URL**: The canonical HTTPS address of this Osprey installation (the `auth.external_url` setting). Use the browser-facing address, including a reverse proxy if applicable. Every provider's redirect URI derives from it; this is required for single sign-on.
 - **Local-login policy**: `enabled` (default), `admins_only`, or `disabled` -- see the Notes under [Single Sign-On (SSO)](#single-sign-on-sso) above for what each mode hides and how administrators always retain a way in.
 - **Link SSO sign-ins to existing accounts by email**: Off by default (email reuse at an IdP is an account-takeover vector).
 - **MFA required roles** (`auth.mfa.required_roles`): Which roles must enroll two-factor authentication -- see [Two-Factor Authentication (TOTP)](#two-factor-authentication-totp) above.
@@ -287,15 +293,21 @@ Open **Admin > System Settings > License** to check the node allowance, current 
 | **active** | The installation is operating within its entitlement. |
 | **overage grace** | The node allowance has been exceeded. Full operation continues for 30 days. |
 | **expiry grace** | The paid license has expired. Full operation continues for 30 days. |
-| **restricted** | Grace has ended. Existing devices keep updating; new devices are admitted only within the available allowance. |
+| **restricted** | Grace has ended, or none applied. Existing devices keep updating; new devices are admitted only within the available allowance. |
 
-Without an installed license, the evaluation allowance is **32 nodes**. It uses the same overage grace behavior. Osprey's own recorder nodes are excluded from the count; discovered network devices, including BGP-LS devices, count normally.
+Grace applies to installed licenses only. It exists so a licensed installation is not cut off while a purchase is being arranged.
+
+Without an installed license, the evaluation allowance is **32 nodes** and there is no grace. The allowance is applied when devices are discovered, and the status goes to **restricted** as soon as the count exceeds it. Everything already discovered keeps updating, and deleting a device frees its slot immediately. Osprey's own recorder nodes are excluded from the count; discovered network devices, including BGP-LS devices, count normally.
+
+**A network larger than the allowance.** Discovery does not refuse the whole network. It admits devices up to the allowance and refuses the rest, so a 64-router network is monitored as 32 routers rather than none. The selection follows router ID in ascending order, which is stable: the same devices are chosen after a restart or a re-discovery, and an already-monitored device is never dropped to make room for a lower router ID. Links to devices that were not admitted are not drawn. A banner reports that the cap is reached and that new devices are not being added. Install a license to monitor the rest; previously refused devices are then re-discovered automatically.
+
+Installing a license that still does not cover the current count starts a normal 30-day grace at that moment and re-discovers the devices that were refused.
 
 **Install a license:** Paste the signed key and click **Upload License**. A valid key takes effect immediately. A license that covers the current node count also triggers rediscovery of previously rejected devices without resetting routing adjacencies.
 
 Alternatively, place the key at the configured `license_file` path. Osprey adopts it if no database key exists, if it was issued later, or if it extends the expiry of the same issuance. An older file cannot replace a newer uploaded key.
 
-**After grace ends**, a discovery batch containing new devices must fit the allowance in full. Existing devices continue updating. Deleting devices frees replacement capacity immediately. An overage episode resets after 24 continuous hours within the allowance. An unlimited license does not become a zero-node allowance after expiry.
+**After grace ends**, a discovery batch containing new devices must fit the allowance in full. Existing devices continue updating. Deleting devices frees replacement capacity immediately. A licensed overage episode resets after 24 continuous hours within the allowance; evaluation records no episode, so returning below the allowance restores normal discovery without granting a grace period. An unlimited license does not become a zero-node allowance after expiry.
 
 ### Audit Log
 

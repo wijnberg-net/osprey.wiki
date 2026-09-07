@@ -1,5 +1,20 @@
 ## 6. Device & Link Inspection
 
+### Renderer preference
+
+Open **View > Renderer** to choose **Canvas** or **WebGL — Beta
+(not recommended)**. This choice belongs to your account in this browser tab,
+not to the Osprey installation. Canvas is the default. WebGL can omit status and
+path markings; icons may look coarser and labels may temporarily fade.
+
+Save any unsaved layout or form changes, then reload the tab to apply a changed
+choice. Osprey never reloads or replaces your canvas automatically. The choice
+survives reloads through browser session storage, but is not synced to other
+devices or existing tabs. A fresh tab session defaults to Canvas. Browsers may
+copy session storage when duplicating a tab or restore it when reopening a closed
+tab; those tabs remain independent afterwards. If session storage is blocked,
+Osprey reports the failure and leaves the preference unchanged.
+
 ### Hover Tooltips
 
 Hover over a device or a link on the canvas for a compact at-a-glance card (no click needed). After a brief delay the tooltip shows:
@@ -9,6 +24,10 @@ Hover over a device or a link on the canvas for a compact at-a-glance card (no c
 - **Multi-protocol (merged) link**: one aligned row per protocol with its area, cost, and up/down state.
 
 Click the device or link to open its full detail panel.
+
+Picking up a node closes hover cards immediately. No node, link or area cards
+appear while you drag. After releasing the node, move away and hover again to
+show a card.
 
 ### Node Detail Panel
 
@@ -141,6 +160,28 @@ Detail views, reports, tools, and terminals open as floating panels. You can kee
 | `Ctrl+Shift+R` | Restore all minimized panels |
 
 The same controls apply to report panels, device and link details, terminals, path details, traffic graphs, and the Icon Library.
+
+#### Help without losing your place
+
+Question-mark buttons explain a field, column or method. Click or tap
+one, or focus it and press Enter/Space. Longer explanations open inside the
+panel. Escape
+closes the help before affecting the panel. Your input is preserved.
+
+Shortened values are not help: hover or focus the value itself to read its full
+text in a selectable balloon, or hold it on touch. The same applies to exact
+timestamps behind relative ages and full software banners. A fully visible
+value with no additional detail does not add another keyboard stop.
+
+Action buttons show a short description on hover or keyboard focus. On touch,
+hold the control to read the description; a normal tap still performs its
+action. Warnings, required formats and limitations of a result stay visible
+without opening help.
+
+Help does not resize the window. Scroll inside the panel, or resize it yourself.
+System Settings stacks its fields and changes to horizontal section navigation
+when space is narrow. Topic links open this guide in a separate tab, using your
+current theme, so you can consult a procedure without leaving your work.
 
 ### Traffic Graphs (MRTG-Style)
 

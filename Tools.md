@@ -67,6 +67,12 @@ Opens a search dialog for quickly locating any device or interface. Type to sear
 
 Results are grouped into **Devices** and **Interfaces** sections with match highlighting. Use arrow keys to navigate results, Enter to select. The selected device is highlighted on the canvas and its Node Detail Panel opens.
 
+### Device and Link Timelines
+
+Right-click a device or link and choose **View timeline** to inspect its recorded changes. The default window is **24h**; choose **1h**, **6h**, **7d**, or **30d** for another period. Device timelines include related events, and the panel loads up to 200 events per query.
+
+Use the timeline to find when a change was recorded, then use [Time Travel](#time-travel) to inspect historical topology. Opening a timeline does not itself switch the canvas into the past. An empty result means no matching events were returned for that scope and window, not proof that nothing happened outside recording coverage.
+
 ### Time Travel
 
 **Tools > Time Travel**, or click the **clock button** in the bottom bar's mode cluster.

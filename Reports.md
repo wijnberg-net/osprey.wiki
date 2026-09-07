@@ -2,7 +2,7 @@
 
 Access all reports from the **Reports** menu in the menu bar. The menu is organized into submenus: **Inventory**, **Routing**, and **Diagnostics**, plus top-level entries for **Change Summary**, **Topology Diff**, and more.
 
-**Report availability** follows the areas selected in the sidebar. OSPF-specific reports are disabled for an IS-IS-only selection; hover the menu item for the reason. The LSDB Browser also requires recorded database contents and is unavailable for a scope supplied only by BGP-LS. IS-IS neighbors and timers remain available in device and link details.
+**Report availability** follows the areas selected in the sidebar. OSPF-specific reports are disabled for an IS-IS-only selection; focus or hover the menu item for the reason (on touch, hold it). The LSDB Browser also requires recorded database contents and is unavailable for a scope supplied only by BGP-LS. IS-IS neighbors and timers remain available in device and link details.
 
 Most table-based report panels share these common features:
 
@@ -615,6 +615,34 @@ Each finding has a severity level (critical, warning, info) and lists the affect
 
 > **Note**: IS-IS best practices checks are not yet available. When only IS-IS areas are selected, this report is disabled.
 
+#### Dependency Impact
+
+**Reports > Diagnostics > Dependency Impact**
+
+Use this report to estimate how a peer, device, link group, or pair of devices affects reachability.
+
+| Tab | What it shows |
+|---|---|
+| **Peer AS** | Prefixes and unique IPv4 address space reached through each peer AS, plus the share with no offered alternative. Overlapping address space counts once. Requires BMP data. |
+| **Critical Pairs** | Device pairs whose simultaneous failure would partition the topology. Expand a pair to inspect the affected devices and links. |
+| **SRLG / Devices** | The estimated effect of failing a shared risk link group or individual device. Filter by groups, devices, or both. |
+
+Expand a row for its affected prefixes, alternatives, or disconnected segments.
+
+**Peer AS history.** Choose a **Scorecard window** from 6 hours to 7 days; the default is 24 hours. These columns supplement the live reachability figures:
+
+| Column | Meaning |
+|---|---|
+| **Flaps** | Recorded session state transitions, excluding history re-baselines. |
+| **Uptime** | Recorded uptime, weighted by the observed time of each session. |
+| **Churn share** | This AS's share of recorded candidate-path changes. Requires full history. |
+| **Path t½** | Median offered-path lifetime. **≥** means it is a lower bound because many paths are still present. |
+
+Hover a **dash** for the reason a value is unavailable. It is not a measured zero.
+
+The **Sessions** block includes recorded sessions that are currently down. It shows their flaps, uptime, churn, and last table-dump duration and route count. The coverage line identifies missing observations and suppressed recording. A quiet period during a BMP outage does not establish stability.
+
+
 ### Change Summary
 
 **Reports > Change Summary**
@@ -639,30 +667,3 @@ Compare topology at two points in time:
 5. Click any entry to highlight it on the canvas.
 
 CSV export filename: `topology-diff.csv`. Useful for change review, maintenance window validation, and troubleshooting.
-
-### Dependency Impact
-
-**Reports > Dependency Impact**
-
-Use this report to estimate how a peer, device, link group, or pair of devices affects reachability.
-
-| Tab | What it shows |
-|---|---|
-| **Peer AS** | Prefixes and unique IPv4 address space reached through each peer AS, plus the share with no offered alternative. Overlapping address space counts once. Requires BMP data. |
-| **Critical Pairs** | Device pairs whose simultaneous failure would partition the topology. Expand a pair to inspect the affected devices and links. |
-| **SRLG / Devices** | The estimated effect of failing a shared risk link group or individual device. Filter by groups, devices, or both. |
-
-Expand a row for its affected prefixes, alternatives, or disconnected segments.
-
-**Peer AS history.** Choose a **Scorecard window** from 6 hours to 7 days; the default is 24 hours. These columns supplement the live reachability figures:
-
-| Column | Meaning |
-|---|---|
-| **Flaps** | Recorded session state transitions, excluding history re-baselines. |
-| **Uptime** | Recorded uptime, weighted by the observed time of each session. |
-| **Churn share** | This AS's share of recorded candidate-path changes. Requires full history. |
-| **Path t½** | Median offered-path lifetime. **≥** means it is a lower bound because many paths are still present. |
-
-Hover a **dash** for the reason a value is unavailable. It is not a measured zero.
-
-The **Sessions** block includes recorded sessions that are currently down. It shows their flaps, uptime, churn, and last table-dump duration and route count. The coverage line identifies missing observations and suppressed recording. A quiet period during a BMP outage does not establish stability.
