@@ -71,6 +71,22 @@ The 1.4.3 HTML hierarchy example omits the outer `networks` wrapper; use the
 object shape above. Networks and devices use the `data` response array;
 events use `events`. Pagination metadata is alongside those arrays.
 
+## Error handling in 1.4.3
+
+Error responses are not uniform in this release. Ordinary REST endpoints can
+return either `{"error":{"code":"NOT_FOUND","message":"alert not found"}}`
+or `{"error":"alert not found"}`. Unknown paths and unsupported HTTP methods
+can return plain text. Check the HTTP status and content type, then handle both
+JSON shapes. Do not assume every error has an `error.code` property.
+
+The read-only guide does not require any toggle requests. For clients that also
+manage configuration, the documented `PUT /…/toggle` actions reverse the current
+state: repeating a request reverses it again. Disable automatic retries for
+these actions and read the current state after an uncertain timeout.
+
+In the device examples, `vendor` identifies the manufacturer, such as `Cisco`.
+The example value `industrial` belongs to the icon-pack vocabulary.
+
 ## Choose the matching reference
 
 Compare the version response with the reference edition. Each published edition
@@ -81,8 +97,8 @@ The HTML pages describe the broader API. The downloadable **OpenAPI specificatio
 covers eight observation operations**, not the complete API or every operation
 allowed by a read-only key. Obtain `openapi.json` from the matching GitHub release
 or reference edition. When importing it into a client, set the server URL to
-`https://your-osprey-server/api/v1`; its relative `/api/v1` URL must not be resolved
-against the documentation host.
+`https://your-osprey-server/api/v1`; the 1.4.3 specification uses a relative
+`/api/v1` URL, which must not be resolved against the documentation host.
 
 The read-only route list also includes device details, device interfaces, link
 details and alert details, which are not in that OpenAPI subset.
