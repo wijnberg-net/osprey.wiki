@@ -12,6 +12,9 @@ Looking for the installer instead? See the [Releases](https://github.com/wijnber
 
 ## Contents
 
+Building a client? See [API & Integrations](API-and-Integrations) for read-only
+access, a first request and the versioned API reference.
+
 1. [Getting Started](Getting-Started) — installation, first login, the hierarchy model
 2. [Dashboard](Dashboard) — the landing-page overview
 3. [Setting Up Topology Discovery](Setting-Up-Topology-Discovery) — GRE/SNMP recorders, EIGRP, BGP-LS, L2 discovery, BGP monitoring (BMP), EVPN, MPLS

@@ -1,5 +1,7 @@
 **[Home](Home)**
 
+[API & Integrations](API-and-Integrations)
+
 **User Guide**
 
 1. [Getting Started](Getting-Started)
