@@ -14,9 +14,15 @@ Picking up a node closes hover cards immediately. No node, link or area cards
 appear while you drag. After releasing the node, move away and hover again to
 show a card.
 
+### Multi-Protocol Devices
+
+The same physical device can run both OSPF and IS-IS simultaneously. Osprey automatically correlates devices across protocols using TE Router ID (IS-IS TLV 134) and SNMP sysName matching. Each protocol is managed under its own protocol instance in the sidebar.
+
+The canvas can show checked areas from multiple protocol instances together. When SNMP identifies a shared physical interface, Osprey merges its protocol links into one edge. Open the link details to compare protocols. A path query or simulation still uses its selected protocol instance.
+
 ### Node Detail Panel
 
-Click any device on the canvas to open the **Node Detail Panel** -- a floating, draggable, resizable panel managed by the Panel Manager. It appears over the canvas and can be repositioned, minimized to the pill bar, or resized via dual-edge handles (see [Panel Management](#panel-management) below).
+Click any device on the canvas to open the **Node Detail Panel** -- a floating, draggable, resizable panel managed by the Panel Manager. It appears over the canvas and can be repositioned, minimized to the pill bar, or resized via dual-edge handles (see [Panel Management](View-Controls#panel-management)).
 
 Read about the [Overview](#device-overview-tab), [Interfaces](#device-interfaces-tab), [Neighbors](#device-neighbors-tab), and [Traffic](#device-traffic-tab) tabs, or the shared [alerts and actions](#device-alerts-and-actions).
 
@@ -122,52 +128,6 @@ Click any link on the canvas to open the **Link Detail Panel** -- a floating, dr
 
 Close with the X button or press Shift+Escape. Press Escape to minimize to the pill bar.
 
-### Panel Management
-
-Detail views, reports, tools, and terminals open as floating panels. You can keep several visible while working with the canvas.
-
-**Key behaviors:**
-
-- **Multiple panels**: Up to 4 panels can be open at once. Opening a 5th panel automatically minimizes the least-recently-used panel to make room. Up to 16 total panels (open + minimized) are tracked; exceeding this limit auto-closes the oldest minimized panel.
-- **Title bar**: Every panel has a title bar with the panel title, a minimize button, and a close button. Drag the title bar to reposition the panel.
-- **Minimize / Restore**: Click the minimize button (or press Escape) to collapse a panel to a compact pill in the **pill bar** at the bottom of the screen. The panel keeps its scroll position, column settings, and form input. Click the pill to restore the panel to its previous position and size.
-- **Resize**: Drag any edge or corner of a panel to resize it (dual-edge handles). Each panel type has its own minimum size constraint.
-- **Z-ordering**: Click any panel to bring it to the front. Panels maintain a stacking order; the most recently interacted panel is always on top.
-- **Cascade positioning**: New panels spawn at the right edge of the viewport and cascade leftward with 24px offsets, avoiding overlap with the sidebar and previously opened panels.
-
-**Keyboard shortcuts:**
-
-| Shortcut | Action |
-|----------|--------|
-| `Escape` | Minimize the focused panel |
-| `Shift+Escape` | Close the focused panel |
-| `Ctrl+Shift+M` | Minimize all open panels (clear the canvas) |
-| `Ctrl+Shift+R` | Restore all minimized panels |
-
-The same controls apply to report panels, device and link details, terminals, path details, traffic graphs, and the Icon Library.
-
-#### Help without losing your place
-
-Question-mark buttons explain a field, column or method. Click or tap
-one, or focus it and press Enter/Space. Longer explanations open inside the
-panel. Escape
-closes the help before affecting the panel. Your input is preserved.
-
-Shortened values are not help: hover or focus the value itself to read its full
-text in a selectable balloon, or hold it on touch. The same applies to exact
-timestamps behind relative ages and full software banners. A fully visible
-value with no additional detail does not add another keyboard stop.
-
-Action buttons show a short description on hover or keyboard focus. On touch,
-hold the control to read the description; a normal tap still performs its
-action. Warnings, required formats and limitations of a result stay visible
-without opening help.
-
-Help does not resize the window. Scroll inside the panel, or resize it yourself.
-System Settings stacks its fields and changes to horizontal section navigation
-when space is narrow. Topic links open this guide in a separate tab, using your
-current theme, so you can consult a procedure without leaving your work.
-
 ### Traffic Graphs (MRTG-Style)
 
 Per-interface historical traffic charts provide classic MRTG-style visualization of bandwidth usage over time. Access them from:
@@ -194,72 +154,11 @@ Traffic history comes from hourly SNMP summaries. Longer time windows (7d, 30d) 
 
 > **Tip**: Traffic graphs require SNMP targets to be configured and the SNMP poller to have collected at least one discovery+counter cycle. If no historical data is available, the chart area displays a "No data" message.
 
-### Context Menu (Right-Click)
+### Device and Link Timelines
 
-Right-click a device to access a categorized context menu with section headers:
+Right-click a device or link and choose **View timeline** to inspect its recorded changes. The default window is **24h**; choose **1h**, **6h**, **7d**, or **30d** for another period. Device timelines include related events, and the panel loads up to 200 events per query.
 
-![The node context menu, grouping the per-device actions under section headers](images/ug-08-context-menu.webp)
-
-**Inspect** section:
-
-| Action | Description |
-|--------|-------------|
-| Inspect | Open the Node Detail Panel |
-| Show events | Open Activity Tray filtered to this device |
-| Show routing table | Open the IGP routing table viewer for this device (OSPF, IS-IS or EIGRP routes, labelled in each area's own vocabulary) |
-| Show neighbors | Open the Neighbor Table panel for this device |
-| View timeline | Open chronological event history for this device |
-| SPF tree from here | View the Dijkstra shortest-path tree rooted at this device (see [SPF Tree](#spf-tree)) |
-
-**Routing** section:
-
-| Action | Description |
-|--------|-------------|
-| Set as route source | Mark as SPF path source (green highlight) |
-| Set as route destination | Mark as SPF path destination (red highlight) |
-
-**Layout** section:
-
-| Action | Description |
-|--------|-------------|
-| Hide [device name] | Remove from canvas (reversible via Unhide All) |
-| Re-layout neighbors | Reapply layout to this device and its direct neighbors using the fCoSE algorithm. If multiple nodes are selected, this becomes "Re-layout N selected" and applies to all selected nodes. |
-
-**Icons** section:
-
-| Action | Description |
-|--------|-------------|
-| Change icon... | Override this device's icon from the Icon Library |
-| Reset icon | Revert to the default icon for this device type |
-
-**Connect** section:
-
-| Action | Description |
-|--------|-------------|
-| SSH to [device name] | Open an SSH terminal session to this device (administrators and engineers only; live mode, enabled SSH proxy and IPv4 router ID required) |
-
-**Export** section (when 1+ nodes selected):
-
-| Action | Description |
-|--------|-------------|
-| Export N selected > PNG | Export selected nodes and mutual edges as a PNG image |
-| Export N selected > SVG | Export selected nodes and mutual edges as a vector SVG |
-| Export N selected > Visio | Export selected nodes and mutual edges as a .vsdx file |
-
-**Danger zone** (below a separator):
-
-| Action | Description |
-|--------|-------------|
-| Delete [device name] | Permanently remove the device from the topology. Admin only; enabled only when the device is stale or all its connected links are down. Requires confirmation. |
-
-Right-click a link for:
-
-| Action | Description |
-|--------|-------------|
-| Inspect link | Open the Link Detail Panel |
-| Show events | Open Activity Tray filtered to this link |
-| View timeline | Open chronological event history for this link |
-| Delete link | Permanently remove the link. Admin only; enabled only when the link is down or stale. Requires confirmation. |
+Use the timeline to find when a change was recorded, then use [Time Travel](Tools#time-travel) to inspect historical topology. Opening a timeline does not itself switch the canvas into the past. An empty result means no matching events were returned for that scope and window, not proof that nothing happened outside recording coverage.
 
 ### SPF Path Visualization
 

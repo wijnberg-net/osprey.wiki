@@ -28,6 +28,73 @@ Use the **sidebar** (left panel) to navigate the hierarchy. Click an area (OSPF 
 
 The sidebar is resizable -- drag its right edge. Toggle it via **View > Sidebar**.
 
+### Context Menu (Right-Click)
+
+Right-click a device to access a categorized context menu with section headers:
+
+![The node context menu, grouping the per-device actions under section headers](images/ug-08-context-menu.webp)
+
+**Inspect** section:
+
+| Action | Description |
+|--------|-------------|
+| Inspect | Open the Node Detail Panel |
+| Show events | Open Activity Tray filtered to this device |
+| Show routing table | Open the IGP routing table viewer for this device (OSPF, IS-IS or EIGRP routes, labelled in each area's own vocabulary) |
+| Show neighbors | Open the Neighbor Table panel for this device |
+| View timeline | Open chronological event history for this device |
+| SPF tree from here | View the Dijkstra shortest-path tree rooted at this device (see [SPF Tree](Device-and-Link-Inspection#spf-tree)) |
+
+**Routing** section:
+
+| Action | Description |
+|--------|-------------|
+| Set as route source | Mark as SPF path source (green highlight) |
+| Set as route destination | Mark as SPF path destination (red highlight) |
+
+**Layout** section:
+
+| Action | Description |
+|--------|-------------|
+| Hide [device name] | Remove from canvas (reversible via Unhide All) |
+| Re-layout neighbors | Reapply layout to this device and its direct neighbors using the fCoSE algorithm. If multiple nodes are selected, this becomes "Re-layout N selected" and applies to all selected nodes. |
+
+**Icons** section:
+
+| Action | Description |
+|--------|-------------|
+| Change icon... | Override this device's icon from the Icon Library |
+| Reset icon | Revert to the default icon for this device type |
+
+**Connect** section:
+
+| Action | Description |
+|--------|-------------|
+| SSH to [device name] | Open an SSH terminal session to this device (administrators and engineers only; live mode, enabled SSH proxy and IPv4 router ID required) |
+
+**Export** section (when 1+ nodes selected):
+
+| Action | Description |
+|--------|-------------|
+| Export N selected > PNG | Export selected nodes and mutual edges as a PNG image |
+| Export N selected > SVG | Export selected nodes and mutual edges as a vector SVG |
+| Export N selected > Visio | Export selected nodes and mutual edges as a .vsdx file |
+
+**Danger zone** (below a separator):
+
+| Action | Description |
+|--------|-------------|
+| Delete [device name] | Permanently remove the device from the topology. Admin only; enabled only when the device is stale or all its connected links are down. Requires confirmation. |
+
+Right-click a link for:
+
+| Action | Description |
+|--------|-------------|
+| Inspect link | Open the Link Detail Panel |
+| Show events | Open Activity Tray filtered to this link |
+| View timeline | Open chronological event history for this link |
+| Delete link | Permanently remove the link. Admin only; enabled only when the link is down or stale. Requires confirmation. |
+
 ### Layout
 
 Osprey uses force-directed layout by default. The **bottom bar** contains the layout toolbar on the left side and status indicators on the right side.
@@ -99,33 +166,28 @@ Use **View > Link Labels** to show costs, interface names, or addresses. Asymmet
 
 When SNMP identifies the same physical interface for several protocol links, Osprey merges them into one slightly thicker edge. A suffix such as **[2P]** identifies multiple protocol instances; **[L1L2]** identifies both levels of one IS-IS instance. Hover or open link details to compare each protocol's cost and state. Without the required interface mapping, links remain separate.
 
-### Hiding Nodes
-
-You can hide devices from the canvas:
-
-- **Right-click > Hide**: Hides a single device.
-- **View > Filters > Hide Leaf Nodes**: Hides devices with one or fewer links.
-- **View > Filters > Hide Failed Nodes**: Hides isolated/unreachable devices.
-- **View > Filters > Hide Unconnected**: Hides devices with zero connected edges.
-- **View > Filters > Vendor**: Filter to show only a specific vendor. A submenu lists all discovered vendors; select one, or choose "All Vendors" to reset.
-- **View > Filters > Role**: Choose **ABRs Only** or **ASBRs Only**. Select **All Roles** to reset.
-- **View > Filters > Unhide All**: Resets all filters at once (also available in the bottom bar).
-
-Hidden nodes are indicated by an "Unhide (N)" badge in the bottom bar. Click it to restore all hidden nodes.
-
 ### Collectors on the Canvas
 
 Osprey's own recorder nodes are **hidden by default**. To show them, clear **View > Filters > Hide Recorders**. They appear as muted, dashed nodes near their monitored routers.
 
 Recorder tunnel links are displayed as up and excluded from ordinary link-failure diagnostics. Use the recorder's sidebar status to assess collection health. Recorder nodes are also excluded from the license count and device diagnostics.
 
-### Area Boundaries
+### L2 Topology Overlay
 
-Toggle **View > Area Boundaries** to draw colored translucent hull overlays around each OSPF area's or IS-IS level's devices, visualizing area containment. The hulls automatically redraw as you pan, zoom, or move nodes. This setting persists across sessions via user settings.
+The L2 toggle button in the toolbar renders discovered switches and L2 adjacencies on the topology canvas as an overlay alongside the L3 IGP topology (OSPF or IS-IS).
 
-### Grid Background
+**What it shows:**
 
-Toggle **View > Grid** to show a dot-grid background on the canvas. This is a visual aid for manual node placement and works independently of the snap-to-grid feature in the bottom bar.
+- **L2 switches** appear as dashed-border nodes, positioned near their connected L3 routers.
+- **L2 links** appear as dashed gray edges between switches and between switches and routers.
+- **Router-to-router L2 edges** are suppressed -- only edges to L2-only devices are shown (avoids duplicating the existing OSPF links).
+
+**Interaction:**
+
+- Click an L2 edge to open the **L2 Link Detail Panel**, showing LLDP/CDP adjacency details, capabilities, and protocol.
+- Where parallel L2 links are grouped under a **LAG** marker, click it to inspect the member links and ports. The grouping does not by itself prove that the devices have configured a port channel.
+- Right-click context menu guards prevent actions that do not apply to L2-only devices (RIB, SSH, SPF tree).
+- L2 topology auto-refreshes via WebSocket when changes are detected.
 
 ### Area Cloud Overview
 
@@ -184,3 +246,59 @@ When viewing large multi-area topologies, Osprey can display an aggregated "clou
 - Focus indicators appear as visible borders around the focused cloud.
 
 **In time travel:** clouds show device and link counts from the selected time's snapshots. Alert and incident counts follow their recorded active periods. An area without a snapshot at that time appears empty; that alone does not prove the area did not exist.
+
+### Topology Export
+
+Open the **Topology** menu to export the canvas as PNG, SVG, or Visio. You can also export a selection from the [context menu](#context-menu-right-click).
+
+#### PNG Export
+
+**Topology > Export as PNG**
+
+Exports the current canvas view as a raster image:
+
+- All visible nodes, edges, labels, and area boundary hulls are included.
+- The background uses the active theme color (dark or light).
+- If the grid is enabled (**View > Grid**), the grid pattern is rendered in the export.
+- Area boundaries (colored convex hulls) are included if area coloring is active.
+- Output resolution matches the canvas viewport.
+
+#### SVG Export
+
+**Topology > Export as SVG**
+
+Exports the canvas as a scalable vector graphic:
+
+- Same content as PNG (nodes, edges, labels, area boundaries, grid).
+- Vector output — scales to any size without loss of quality.
+- Theme-aware: background and element colors match the active theme.
+- Suitable for embedding in reports, presentations, or printing.
+
+#### Visio Export
+
+**Topology > Export as Visio**
+
+Generates a native Microsoft Visio (.vsdx) file that reproduces the on-screen topology almost exactly (background and grid excluded):
+
+- **Canvas-faithful geometry**: the browser captures the live layout — exact edge curves (including parallel/LAG bows), border-clipped endpoints, and area-boundary hulls — and the server reproduces them. Links are true bezier curves, not straight lines.
+- **Edge-label chips**: cost, interface names and subnets render as the canvas's labels, rotated along each link and kept upright.
+- **Connection points**: every device carries Visio connection points (center + cardinal edges), so the diagram stays connectable/editable in Visio.
+- **Area boundaries**: when area boundaries are shown on the canvas, area hulls are drawn as area-colored dashed regions with labels.
+- A4 landscape page with title block and legend.
+- **Icon packs**: Builtin (Clarity/Industrial) and imported Visio stencil packs are supported. The export uses the active icon pack from the toolbar.
+- **Per-device overrides**: If you assigned a custom icon to a specific device (right-click > Change icon), that override is rendered in the Visio file.
+- **Per-type defaults**: Device-type role mappings from the Icon Library (e.g. all routers use a specific stencil icon) are respected.
+- **Priority**: Per-device override > per-type default > active pack fallback.
+- Imported vendor stencil icons render as-is (multi-color), matching the canvas behavior.
+- Hidden nodes are excluded from the export.
+- Requires at least one area selected in the sidebar.
+
+#### Selection Export
+
+Select one or more nodes on the canvas (shift-click or box-drag), then right-click to open the context menu. The **Export N selected** submenu offers:
+
+- **PNG** — Raster image of only the selected nodes and their mutual edges. Non-selected elements are excluded; the bounding box fits the selection.
+- **SVG** — Vector graphic of the selection. Same filtering as PNG: only selected nodes, connecting edges, and relevant area hulls.
+- **Visio** — Server-side .vsdx containing only the selected devices and their mutual links. Useful for extracting a subnet or site from a larger topology into a Visio diagram.
+
+Both L3 (router) and L2 (switch) nodes can be selected and exported together. Edges that connect a selected node to a non-selected node are excluded.

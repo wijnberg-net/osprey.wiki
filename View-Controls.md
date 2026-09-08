@@ -113,6 +113,28 @@ Right-click any device on the canvas to access icon overrides:
 
 Overrides are stored in your user settings and persist across sessions.
 
+### Hiding Nodes
+
+You can hide devices from the canvas:
+
+- **Right-click > Hide**: Hides a single device.
+- **View > Filters > Hide Leaf Nodes**: Hides devices with one or fewer links.
+- **View > Filters > Hide Failed Nodes**: Hides isolated/unreachable devices.
+- **View > Filters > Hide Unconnected**: Hides devices with zero connected edges.
+- **View > Filters > Vendor**: Filter to show only a specific vendor. A submenu lists all discovered vendors; select one, or choose "All Vendors" to reset.
+- **View > Filters > Role**: Choose **ABRs Only** or **ASBRs Only**. Select **All Roles** to reset.
+- **View > Filters > Unhide All**: Resets all filters at once (also available in the bottom bar).
+
+Hidden nodes are indicated by an "Unhide (N)" badge in the bottom bar. Click it to restore all hidden nodes.
+
+### Area Boundaries
+
+Toggle **View > Area Boundaries** to draw colored translucent hull overlays around each OSPF area's or IS-IS level's devices, visualizing area containment. The hulls automatically redraw as you pan, zoom, or move nodes. This setting persists across sessions via user settings.
+
+### Grid Background
+
+Toggle **View > Grid** to show a dot-grid background on the canvas. This is a visual aid for manual node placement and works independently of the snap-to-grid feature in the bottom bar.
+
 ### Panel Toggles
 
 The View menu also contains toggles for UI panels:
@@ -122,6 +144,52 @@ The View menu also contains toggles for UI panels:
 - **L2 Devices**: Show/hide the L2 topology overlay (only appears when L2 data is available).
 - **Sidebar**: Show/hide the left hierarchy navigation panel.
 - **Activity**: Show/hide the activity tray (events, alerts, logs).
+
+### Panel Management
+
+Detail views, reports, tools, and terminals open as floating panels. You can keep several visible while working with the canvas.
+
+**Key behaviors:**
+
+- **Multiple panels**: Up to 3 panels can be open at once. Opening a 4th panel automatically minimizes the least-recently-used panel to make room. Up to 16 total panels (open + minimized) are tracked; exceeding this limit auto-closes the oldest minimized panel.
+- **Title bar**: Every panel has a title bar with the panel title, a minimize button, and a close button. Drag the title bar to reposition the panel.
+- **Minimize / Restore**: Click the minimize button (or press Escape) to collapse a panel to a compact pill in the **pill bar** at the bottom of the screen. The panel keeps its scroll position, column settings, and form input. Click the pill to restore the panel to its previous position and size.
+- **Resize**: Drag any edge or corner of a panel to resize it (dual-edge handles). Each panel type has its own minimum size constraint.
+- **Z-ordering**: Click any panel to bring it to the front. Panels maintain a stacking order; the most recently interacted panel is always on top.
+- **Cascade positioning**: New panels spawn at the right edge of the viewport and cascade leftward with 24px offsets, avoiding overlap with the sidebar and previously opened panels.
+
+**Keyboard shortcuts:**
+
+| Shortcut | Action |
+|----------|--------|
+| `Escape` | Minimize the focused panel |
+| `Shift+Escape` | Close the focused panel |
+| `Ctrl+Shift+M` | Minimize all open panels (clear the canvas) |
+| `Ctrl+Shift+R` | Restore all minimized panels |
+
+The same controls apply to report panels, device and link details, terminals, path details, traffic graphs, and the Icon Library.
+
+#### Help without losing your place
+
+Question-mark buttons explain a field, column or method. Click or tap
+one, or focus it and press Enter/Space. Longer explanations open inside the
+panel. Escape
+closes the help before affecting the panel. Your input is preserved.
+
+Shortened values are not help: hover or focus the value itself to read its full
+text in a selectable balloon, or hold it on touch. The same applies to exact
+timestamps behind relative ages and full software banners. A fully visible
+value with no additional detail does not add another keyboard stop.
+
+Action buttons show a short description on hover or keyboard focus. On touch,
+hold the control to read the description; a normal tap still performs its
+action. Warnings, required formats and limitations of a result stay visible
+without opening help.
+
+Help does not resize the window. Scroll inside the panel, or resize it yourself.
+System Settings stacks its fields and changes to horizontal section navigation
+when space is narrow. Topic links open this guide in a separate tab, using your
+current theme, so you can consult a procedure without leaving your work.
 
 ### Activity Tray
 
@@ -134,3 +202,14 @@ The tray has two tabs for all users, and a third admin-only tab:
 - **Logs** (admin only): Real-time application log viewer streaming logs from all Osprey services (engine, API, collector-manager, SNMP poller, recorders). Includes level filtering (debug/info/warn/error), service filtering, and text search. Consecutive identical log messages are collapsed with a "(message repeated N times)" counter to reduce noise. Auto-scroll can be toggled on/off.
 
 > **Tip**: The Logs tab replaces the need for `journalctl` for day-to-day operational debugging directly from the browser.
+
+#### IS-IS Event Types
+
+IS-IS topology changes generate events similar to OSPF but with IS-IS-specific types:
+
+- **LSP Update**: An IS-IS Link State PDU was updated (analogous to OSPF LSA Update).
+- **LSP Purge**: An LSP was purged from the LSDB (analogous to LSA MaxAge).
+- **IS-IS Adjacency Change**: An IS-IS adjacency transitioned state (up/down).
+- **DIS Change**: The Designated Intermediate System changed on a broadcast segment (analogous to OSPF DR Change).
+
+These events appear in the Activity Tray, event history, and incident correlation alongside OSPF events.

@@ -193,23 +193,6 @@ Shows Type 5 and Type 7 external routes. CSV export filename: `external-routes.c
 
 Columns: Network, Type (E1/E2 badge), Metric, Advertising Router, Router, Forward Address, NSSA (amber badge for Type 7 routes), Tag, First Seen, Last Seen.
 
-#### BGP-LS Panel
-
-**Reports > Routing > BGP-LS...**
-
-Inspect the nodes, links, and prefixes received from BGP-LS exporters. Use the **Links**, **Nodes**, and **Prefixes** tabs to browse objects. The **Sources** tab lists BMP sources and direct peers; engineers and administrators can add, edit, pause, or delete direct peers there.
-
-| Label | Meaning |
-|---|---|
-| Reporter chip | Lists the exporters that reported the object. Identical objects appear once. Agreement between exporters relaying the same database is not independent confirmation. |
-| **withheld** | The object arrived without its BGP-LS attribute. Required details, such as link metrics, are unavailable. |
-| **attr discarded** | A malformed attribute was discarded. Check the exporter. |
-| **pseudonode** | Represents a broadcast segment, rather than a router. |
-| **stale** | The reporting session is down. This is a monitoring gap, not a route withdrawal. |
-| **refusal** | Osprey cannot safely use this source's topology. The panel names the reason, such as an object budget or lost input. |
-
-An empty panel distinguishes **no source configured** from **nothing received**. If a source is configured, check the router's link-state export and address family. For BMP sources, also check that BMP mirrors the BGP-LS session. See [BGP-LS setup](Setting-Up-Topology-Discovery#bgp-ls-topology-export-two-ways-in).
-
 #### BGP Peers
 
 **Reports > Routing > BGP Peers**
@@ -408,28 +391,22 @@ Each finding identifies a path offered on a named session at a particular time. 
 
 If candidate data does not cover the selected scope, the report displays the reason. An empty result under that warning is not an all-clear. Lists also indicate when a display limit has truncated them.
 
-#### EVPN Instances
+#### BGP-LS Panel
 
-**Reports > Routing > EVPN**
+**Reports > Routing > BGP-LS...**
 
-The EVPN browser groups observed routes into EVPN instances (EVIs) by their route-target relationships. Reports from redundant route reflectors are combined, and each PE is counted once per instance. Each row shows:
+Inspect the nodes, links, and prefixes received from BGP-LS exporters. Use the **Links**, **Nodes**, and **Prefixes** tabs to browse objects. The **Sources** tab lists BMP sources and direct peers; engineers and administrators can add, edit, pause, or delete direct peers there.
 
-- **Service kind** -- E-LAN (multipoint, discovered from IMET routes) or EVPN-VPWS (point-to-point, from per-EVI Ethernet A-D routes)
-- **Encapsulation** -- VXLAN or MPLS, from the route's tunnel-encapsulation attribute
-- **Members and MACs** -- how many PEs participate, and the total MAC count across them
+| Label | Meaning |
+|---|---|
+| Reporter chip | Lists the exporters that reported the object. Identical objects appear once. Agreement between exporters relaying the same database is not independent confirmation. |
+| **withheld** | The object arrived without its BGP-LS attribute. Required details, such as link metrics, are unavailable. |
+| **attr discarded** | A malformed attribute was discarded. Check the exporter. |
+| **pseudonode** | Represents a broadcast segment, rather than a router. |
+| **stale** | The reporting session is down. This is a monitoring gap, not a route withdrawal. |
+| **refusal** | Osprey cannot safely use this source's topology. The panel names the reason, such as an object budget or lost input. |
 
-Click an EVI to see its member PEs, VTEP or PE addresses, VNIs or labels, and per-PE MAC/IP counts. The panel also shows multihomed Ethernet Segments and recent MAC-move or PE-loss events. It provides aggregate counts rather than a per-MAC table. **On-map** and **off-view** indicate whether a PE is in the current canvas scope.
-
-Selecting an EVI highlights its visible PEs and draws membership connections. These connections show control-plane VPN membership from BGP routes; they do not trace packet forwarding through the fabric.
-
-Two symptom events feed the incident system from this data:
-
-- **`evpn_mac_move`** -- a host moved between PEs, detected via the RFC 7432 MAC-Mobility sequence. All-active multihoming is understood: a MAC advertised by several PEs on the *same* Ethernet Segment is aliasing, never a move. A per-MAC debounce and a per-target hourly ceiling keep a broadcast storm from becoming an event flood.
-- **`evpn_pe_lost`** -- a PE dropped out of an EVI, fired only when *no live BMP feed* still sees the membership. A BMP session going down is a monitoring gap, never treated as a withdrawal.
-
-These events can be attached to a related device or link incident. They do not open an incident on their own, and correlation is not proof of the underlying cause.
-
-If a BMP target disconnects, its EVPN observations are flagged **stale** and the panel says so -- Osprey never presents last-known state as live.
+An empty panel distinguishes **no source configured** from **nothing received**. If a source is configured, check the router's link-state export and address family. For BMP sources, also check that BMP mirrors the BGP-LS session. See [BGP-LS setup](Setting-Up-Topology-Discovery#bgp-ls-topology-export-two-ways-in).
 
 #### MPLS-TE Tunnels
 
@@ -483,6 +460,29 @@ Select an instance to see its member PEs, per-site pseudowire counts, and member
 
 Partial or unknown membership needs investigation of both service state and monitoring coverage. Check SNMP access to every expected PE and whether sites are outside the current view. Osprey does not infer a hub-and-spoke design from an incomplete mesh. Membership lines are live-only and do not trace packet forwarding.
 
+#### EVPN Instances
+
+**Reports > Routing > EVPN**
+
+The EVPN browser groups observed routes into EVPN instances (EVIs) by their route-target relationships. Reports from redundant route reflectors are combined, and each PE is counted once per instance. Each row shows:
+
+- **Service kind** -- E-LAN (multipoint, discovered from IMET routes) or EVPN-VPWS (point-to-point, from per-EVI Ethernet A-D routes)
+- **Encapsulation** -- VXLAN or MPLS, from the route's tunnel-encapsulation attribute
+- **Members and MACs** -- how many PEs participate, and the total MAC count across them
+
+Click an EVI to see its member PEs, VTEP or PE addresses, VNIs or labels, and per-PE MAC/IP counts. The panel also shows multihomed Ethernet Segments and recent MAC-move or PE-loss events. It provides aggregate counts rather than a per-MAC table. **On-map** and **off-view** indicate whether a PE is in the current canvas scope.
+
+Selecting an EVI highlights its visible PEs and draws membership connections. These connections show control-plane VPN membership from BGP routes; they do not trace packet forwarding through the fabric.
+
+Two symptom events feed the incident system from this data:
+
+- **`evpn_mac_move`** -- a host moved between PEs, detected via the RFC 7432 MAC-Mobility sequence. All-active multihoming is understood: a MAC advertised by several PEs on the *same* Ethernet Segment is aliasing, never a move. A per-MAC debounce and a per-target hourly ceiling keep a broadcast storm from becoming an event flood.
+- **`evpn_pe_lost`** -- a PE dropped out of an EVI, fired only when *no live BMP feed* still sees the membership. A BMP session going down is a monitoring gap, never treated as a withdrawal.
+
+These events can be attached to a related device or link incident. They do not open an incident on their own, and correlation is not proof of the underlying cause.
+
+If a BMP target disconnects, its EVPN observations are flagged **stale** and the panel says so -- Osprey never presents last-known state as live.
+
 #### EIGRP Topology
 
 **Reports > Routing > EIGRP Topology** -- appears only on networks with a discovered EIGRP instance.
@@ -519,6 +519,33 @@ Detects four categories of IP address conflicts, displayed in tabs:
 - **External Conflicts**: External routes for the same prefix with different metrics or types from different ASBRs.
 
 Each tab shows severity badges (critical, warning). Click any finding to highlight it on the canvas. Device names respect the system-wide display name mode setting. CSV export filename: `ip-conflicts.csv`.
+
+#### Dependency Impact
+
+**Reports > Diagnostics > Dependency Impact**
+
+Use this report to estimate how a peer, device, link group, or pair of devices affects reachability.
+
+| Tab | What it shows |
+|---|---|
+| **Peer AS** | Prefixes and unique IPv4 address space reached through each peer AS, plus the share with no offered alternative. Overlapping address space counts once. Requires BMP data. |
+| **Critical Pairs** | Device pairs whose simultaneous failure would partition the topology. Expand a pair to inspect the affected devices and links. |
+| **SRLG / Devices** | The estimated effect of failing a shared risk link group or individual device. Filter by groups, devices, or both. |
+
+Expand a row for its affected prefixes, alternatives, or disconnected segments.
+
+**Peer AS history.** Choose a **Scorecard window** from 6 hours to 7 days; the default is 24 hours. These columns supplement the live reachability figures:
+
+| Column | Meaning |
+|---|---|
+| **Flaps** | Recorded session state transitions, excluding history re-baselines. |
+| **Uptime** | Recorded uptime, weighted by the observed time of each session. |
+| **Churn share** | This AS's share of recorded candidate-path changes. Requires full history. |
+| **Path t½** | Median offered-path lifetime. **≥** means it is a lower bound because many paths are still present. |
+
+Hover a **dash** for the reason a value is unavailable. It is not a measured zero.
+
+The **Sessions** block includes recorded sessions that are currently down. It shows their flaps, uptime, churn, and last table-dump duration and route count. The coverage line identifies missing observations and suppressed recording. A quiet period during a BMP outage does not establish stability.
 
 #### Single Points of Failure
 
@@ -614,34 +641,6 @@ OSPF-only. Audits the topology for compliance with OSPF design best practices. F
 Each finding has a severity level (critical, warning, info) and lists the affected devices. Click any device to highlight it on the canvas. CSV export filename: `best-practices.csv`.
 
 > **Note**: IS-IS best practices checks are not yet available. When only IS-IS areas are selected, this report is disabled.
-
-#### Dependency Impact
-
-**Reports > Diagnostics > Dependency Impact**
-
-Use this report to estimate how a peer, device, link group, or pair of devices affects reachability.
-
-| Tab | What it shows |
-|---|---|
-| **Peer AS** | Prefixes and unique IPv4 address space reached through each peer AS, plus the share with no offered alternative. Overlapping address space counts once. Requires BMP data. |
-| **Critical Pairs** | Device pairs whose simultaneous failure would partition the topology. Expand a pair to inspect the affected devices and links. |
-| **SRLG / Devices** | The estimated effect of failing a shared risk link group or individual device. Filter by groups, devices, or both. |
-
-Expand a row for its affected prefixes, alternatives, or disconnected segments.
-
-**Peer AS history.** Choose a **Scorecard window** from 6 hours to 7 days; the default is 24 hours. These columns supplement the live reachability figures:
-
-| Column | Meaning |
-|---|---|
-| **Flaps** | Recorded session state transitions, excluding history re-baselines. |
-| **Uptime** | Recorded uptime, weighted by the observed time of each session. |
-| **Churn share** | This AS's share of recorded candidate-path changes. Requires full history. |
-| **Path t½** | Median offered-path lifetime. **≥** means it is a lower bound because many paths are still present. |
-
-Hover a **dash** for the reason a value is unavailable. It is not a measured zero.
-
-The **Sessions** block includes recorded sessions that are currently down. It shows their flaps, uptime, churn, and last table-dump duration and route count. The coverage line identifies missing observations and suppressed recording. A quiet period during a BMP outage does not establish stability.
-
 
 ### Change Summary
 

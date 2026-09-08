@@ -24,7 +24,7 @@ See [Reports](Reports#7-reports) for each report's requirements and [MPLS Discov
 
 1. Open the area's recorder cards and inspect the last received data, area verification, and any **incomplete** or **unreachable** reason.
 2. Confirm the source covers the intended protocol instance and area or level. A source homed elsewhere can cover the area without being managed there.
-3. Compare a known router and its neighbors with the map. Check that their areas are selected and that [node filters](Topology-Canvas#hiding-nodes) are not hiding them.
+3. Compare a known router and its neighbors with the map. Check that their areas are selected and that [node filters](View-Controls#hiding-nodes) are not hiding them.
 4. Check the discovery method's limits: SNMP depends on the router's MIBs and reachable devices; BGP-LS depends on the export and its completion status.
 
 Keep the distinction between collection failure and a network fault. Use [Collector Status](Setting-Up-Topology-Discovery#collector-status) to identify the source to investigate and [No Topology Data](#no-topology-data) for connection and service checks.
@@ -240,33 +240,3 @@ Common issues:
 - **Browser memory**: Close or minimize the Link Detail Panel when not actively monitoring traffic (it triggers 10-second boosted polling). Hide unnecessary columns in report panels. Minimized panels retain their state and pause active polling. For very large topologies, use filters (View > Filters) to reduce the number of rendered nodes.
 - **Database growth**: The largest tables are typically `topology_event` and `topology_snapshot`. Monitor database size with: `sudo -u postgres psql osprey -c "SELECT pg_size_pretty(pg_database_size('osprey'));"`. The retention settings in System Settings control automatic purging.
 - **SNMP poller concurrency**: One poller service handles targets concurrently and spreads their polling times. If polling cannot keep up, increase per-network intervals and tune PDU timeouts/retries. Do **not** start multiple poller instances: each instance would poll the same targets and duplicate collection.
-
-### Upgrading
-
-When upgrading Osprey (installing a newer `.deb` package):
-
-1. The postinst script automatically runs database migrations.
-2. All five services are restarted.
-3. Existing configuration in `/etc/osprey/osprey.yaml` and `/etc/osprey/osprey.env` is preserved (these are conffiles).
-4. If a migration fails, the error is printed but the package install continues. Run migrations manually after fixing the issue.
-
-Existing IS-IS crawlers are not converted during an upgrade: both the global
-`snmp.isis_bootstrap_enabled` switch and each parent's **Bootstrap strict per-area
-recorders** opt-in default to off. Before downgrading after a completed IS-IS handoff,
-follow the rollback procedure in [IS-IS bootstrap to strict per-area recorders](Setting-Up-Topology-Discovery#is-is-bootstrap-to-strict-per-area-recorders).
-
-When upgrading a release that left completed IS-IS bootstrap children read-only, Osprey checks each group before giving it normal management controls. Recorder changes can briefly wait during this conversion. If a request times out, check the result before submitting it again.
-
-A child group that fails validation remains **Managed**. Check the collector-manager log and, if using Prometheus, `osprey_manager_isis_bootstrap_ownership_pending`.
-
-```bash
-# Upgrade
-sudo apt install ./osprey_<new-version>_amd64.deb
-
-# Verify the target and all five services after upgrade
-systemctl status osprey.target 'osprey-*.service'
-
-# If migrations failed, run manually
-source /etc/osprey/osprey.env
-/usr/bin/osprey migrate --db-url "postgres://osprey:${OSPREY_DB_PASSWORD}@localhost:5432/osprey?sslmode=disable"
-```

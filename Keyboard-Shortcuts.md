@@ -54,11 +54,3 @@ Open **Help > Keyboard Shortcuts** or press `?` for a quick reference. The table
 | `Space` | Play/pause playback |
 | Left arrow | Step backward |
 | Right arrow | Step forward |
-
-### Help Menu
-
-The **Help** menu provides:
-
-- **User Guide**: Opens this user guide in a new tab.
-- **Keyboard Shortcuts**: Opens the shortcut reference (also accessible via `?`).
-- **About Osprey**: Shows version and build information.

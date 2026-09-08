@@ -1,27 +1,5 @@
 ## 13. Configuration Reference
 
-### Glossary
-
-| Term | Meaning in Osprey |
-|---|---|
-| **Recorder** | A configured source that collects topology or routing information. For example, a GRE recorder receives an area's link-state data. Some status labels and service names use **collector** for the same role. |
-| **SNMP target** | A device configured for SNMP polling, including interface counters and device details. A topology recorder and an SNMP target can contact the same router for different purposes. |
-| **Enrichment** | Information added to the discovered topology, such as hardware details, interface counters, or LLDP/CDP neighbors. Configure it per network. |
-| **Scope** | The network, areas, devices, or protocols selected for a view or operation. A report may also have its own scope selector. |
-| **Coverage** | The part of the network or time range for which usable observations are available. A running source does not guarantee complete coverage. |
-| **Freshness** | How recently the source observed or verified the information. Check the timestamp and any stale-data label. |
-| **Routing domain** | A separate routing table context, such as the global table or a VRF. The same prefix can exist in different domains. |
-| **Protocol instance** | A particular routing process, such as OSPF process 1 or an IS-IS process named CORE. |
-| **Area / level** | The routing scope below an instance: an OSPF area or the relevant IS-IS area/level. |
-| **Seed** | An initial router address used to start discovery. It does not necessarily identify every router that will be polled. |
-| **LSDB** | Link-state database: the routing protocol's descriptions of routers, links, and advertised prefixes. |
-| **BMP target** | A configured router exporter from which Osprey accepts BGP Monitoring Protocol data. Its export and history settings determine what BGP information is available. |
-| **BGP-LS** | BGP Link-State: router-exported topology information. It carries nodes, links, and prefixes rather than original LSA/LSP headers. |
-| **Snapshot** | Recorded state at a point in time. Topology snapshots and routing history have their own coverage and retention. |
-| **Mutation / scenario** | A mutation is one simulated change, such as failing a link. A scenario is a saved set of those changes. Neither applies router configuration. |
-| **SRLG** | Shared Risk Link Group: links exposed to the same failure, such as circuits sharing one duct. |
-| **Overlay** | Additional information drawn on the map, such as VPN membership or tunnel endpoints. Its meaning depends on the selected feature. |
-
 ### Server Configuration (`/etc/osprey/osprey.yaml`)
 
 This example uses the Debian package's BMP listener and connection limit. Without those overrides, the binary defaults to `127.0.0.1:11019` and 100 connections. Check the installed configuration when diagnosing reachability or capacity.

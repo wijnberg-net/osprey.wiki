@@ -32,12 +32,25 @@ View currently logged-in users:
 
 Create API keys for headless or automated access:
 
-1. Click **Create Key**.
-2. Set a name, role (admin/engineer/operator), and optional expiration.
+1. Click **Create API Key**.
+2. Set a name, role (admin/engineer/operator), and optional expiration. Leave **Read-only access** checked for inventory, alerts, events and the supported observation reports. Uncheck it only when the integration needs the role's broader permissions.
 3. The raw key is shown **once** -- copy it immediately.
 4. Use the key via HTTP header: `X-API-Key: osprey_<key>`
 
 API keys bypass JWT authentication and are ideal for scripts, monitoring integrations, and CI/CD pipelines.
+
+Read-only access is enforced by the server and excludes changes, terminal access,
+WebSockets and endpoints outside its allowed observation set. The operator role
+alone is not read-only: it can also change layouts and handle or ignore alerts.
+Use a separate key per integration and revoke it when no longer needed. When
+connecting to an older release, verify that it supports the read-only restriction;
+an older server can ignore an unknown creation field.
+
+Read-only keys require Osprey 1.4.3 or later. To inspect refused operations,
+open **Admin > Audit Log**, select entity type **API key** and action
+**Read-only key denied**. Use the key's ID to identify which integration needs
+attention. Repeated denials are sampled, so this is not a complete request
+history. A refusal does not update the key's **Last Used** timestamp.
 
 #### Single Sign-On (SSO)
 
@@ -105,21 +118,6 @@ osprey auth clear-mfa-requirement --db-url "..."
 
 Use the real database connection string in place of `...`. Prefer resetting the affected account's MFA over relaxing the policy for everyone. After recovery, enroll a new factor and restore any MFA requirement you removed under **Admin > System Settings > Authentication**.
 
-#### Account Security panel
-
-Click the **shield icon** in the top-right header to open **Account Security**. It shows who you are signed in as (role and sign-in method) and offers two self-service actions for local accounts:
-
-- **Change password** — enter your current password and a new one. The security policy (minimum length, character requirements) is enforced server-side. After a successful change, **every other session is signed out**; the session you changed it from stays signed in. Accounts that sign in through SSO or LDAP change their password at the identity provider instead.
-- **Two-factor authentication** — see below.
-
-#### Two-Factor Authentication (TOTP)
-
-Password-based sign-in can use a time-based one-time code (TOTP) as a second factor. In the **Account Security** panel (shield icon), click **Enable**: scan the QR code with an authenticator app (or type the key manually), enter the 6-digit code to confirm, and **save the recovery codes** shown once — each works a single time if you lose your device. At the next sign-in, after your password you'll be asked for the code (or a recovery code).
-
-- MFA can be made **mandatory for chosen roles** in **Admin > System Settings > Authentication** (`auth.mfa.required_roles`); users in those roles are prompted to enroll.
-- **Admins** can clear a user's second factor (lost device) with **Reset MFA** in User Management; the user re-enrolls at next sign-in.
-- Single sign-on accounts do their second factor at the identity provider, not in Osprey.
-
 ### Device Sessions
 
 **Admin > Device Sessions**
@@ -158,26 +156,6 @@ Create reusable SNMP credential templates:
 Profiles can be referenced by multiple SNMP targets and recorders, eliminating credential duplication.
 
 > **Security**: All SNMP credentials (community strings, v3 auth/priv passwords) are encrypted at rest in the database using AES-256-GCM when `OSPREY_ENCRYPTION_KEY` is configured. The Debian installer generates this key automatically. API responses always mask credentials with `***`.
-
-#### BMP Targets
-
-BMP targets are managed directly from the sidebar. Create a BGP protocol instance (see [Setting Up BGP Monitoring](Setting-Up-Topology-Discovery#setting-up-bgp-monitoring-bmp)), then expand it in the sidebar to manage targets. Targets can also be managed via the REST API (`/api/v1/bgp/targets`).
-
-**Sidebar management:**
-
-1. Hover over a BGP protocol instance in the sidebar and click **+** > **Add Target**.
-2. Enter a name, router IP, and RIB mode in the quick-add dialog.
-3. The target appears under the protocol instance with a status indicator.
-4. Right-click a target for **Show Peers**, **Show Routes**, or **Copy Router IP**.
-5. Hover over its row to edit, enable/disable, or delete the target.
-
-**RIB modes**: `loc_rib` (router's best paths), `adj_rib_in_post` (all received routes post-policy), `none` (peer monitoring only).
-
-**Status indicators**: Pending (awaiting connection), Connected (green, active session), Disconnected, Error (red).
-
-When a target is deleted, all associated BGP peers and RIB data are automatically removed.
-
-> **Note**: The BMP server listens on TCP port 11019 by default. Configure this in `osprey.yaml` under `bmp.listen_address`. The `bmp.allowed_cidrs` setting restricts which IPs can connect.
 
 #### Notification Channels
 
@@ -245,17 +223,6 @@ Administrative distance (AD) determines which protocol's routes are preferred wh
 
 - **Interface Stats**: Days to keep utilization-history partitions for traffic graphs (range 1--365, default: 30). This is a global retention setting, separate from per-network polling intervals in Enrichment.
 
-#### SNMP Settings (per network)
-
-SNMP and L2 discovery settings are no longer a global System Settings section — they are configured **per network** in the network's **Enrichment panel** (open it from the network row in the sidebar):
-
-- **Capability cards** with per-capability toggles and intervals: interface discovery/enrichment, traffic counters, L2 enrichment (LLDP/CDP), and L2 switch crawling. Each card shows live health (last run, queue size, neighbor counts).
-- **Pause polling**: Pauses regular enrichment and counter collection for the network. On-demand boost and separate topology recorders can still run.
-- **Credential profiles**: primary and fallback profile selectors (fallback is tried automatically when primary credentials fail).
-- **Advanced**: PDU timeout, retries, auto-disable threshold, counter poll interval, L2 stale retention, include-routers-in-crawl, and **L2 crawler operations** (run a crawl cycle now, reset this network's crawler queue — admin only).
-
-The LLDP/CDP and crawling ON/OFF toggles are also available inline in the network edit form in the sidebar. See [Per-Network L2 Configuration](Setting-Up-Topology-Discovery#per-network-l2-configuration).
-
 #### Security Section
 
 **Password Policy:**
@@ -282,7 +249,7 @@ Global sign-in settings that apply across every identity provider. Per-provider 
 - **Osprey URL**: The canonical HTTPS address of this Osprey installation (the `auth.external_url` setting). Use the browser-facing address, including a reverse proxy if applicable. Every provider's redirect URI derives from it; this is required for single sign-on.
 - **Local-login policy**: `enabled` (default), `admins_only`, or `disabled` -- see the Notes under [Single Sign-On (SSO)](#single-sign-on-sso) above for what each mode hides and how administrators always retain a way in.
 - **Link SSO sign-ins to existing accounts by email**: Off by default (email reuse at an IdP is an account-takeover vector).
-- **MFA required roles** (`auth.mfa.required_roles`): Which roles must enroll two-factor authentication -- see [Two-Factor Authentication (TOTP)](#two-factor-authentication-totp) above.
+- **MFA required roles** (`auth.mfa.required_roles`): Which roles must enroll two-factor authentication -- see [Two-Factor Authentication (TOTP)](Getting-Started#two-factor-authentication-totp) above.
 
 #### License Section
 
@@ -313,15 +280,22 @@ Alternatively, place the key at the configured `license_file` path. Osprey adopt
 
 **Admin > Audit Log**
 
-Immutable record of all administrative actions:
+Audit trail of recorded administrative and authentication activity:
 
 - **Columns**: Timestamp, User, Action (create/update/delete/toggle/refresh), Entity Type, Entity ID, IP Address
 - **Detail**: Expand a row to inspect what changed
-- **Filtering**: By user, action type, entity type, and time range
+- **Filtering**: By action and entity type; the API also supports user and time filters
 - **Export**: CSV download
 - **Retention**: Configurable in System Settings (default: 90 days)
 
-Every admin action is automatically logged: creating users, modifying alert rules, changing system settings, enabling/disabling recorders, deleting devices, DNS refresh triggers, and more.
+Recorded actions include creating users, modifying alert rules, changing system settings, enabling/disabling recorders, deleting devices and DNS refresh triggers.
+
+**Read-only key denied** records identify refused requests by key ID and owner,
+without recording the secret or request content. Repeated events are limited to
+one per key per minute, with a shared ten-per-minute budget (burst ten) per API
+process. Expanded details may include a count of suppressed events across all
+keys, not just the key in that row. These records are best-effort; absence of a
+record does not prove a key was unused.
 
 ### Backup & Restore
 

@@ -315,6 +315,45 @@ Use a field's **help icon** to read more about seeds, AS selection, or history c
 
 **Last IPv4 observation** or **Last IPv6 observation** reports the last poll that observed that card's AS and family. It does not confirm a complete route-table walk or coverage of every device. Route history has separate timestamps and coverage. An absent timestamp means freshness is unavailable.
 
+### BGP-LS Topology Export (two ways in)
+
+BGP-LS lets a router export nodes, links, and prefixes from its IGP database. Use it when you can obtain a link-state export but cannot deploy a GRE or SNMP recorder. Osprey labels this data **Router exported**. BGP-LS does not include the original LSA/LSP headers.
+
+**Choose how to receive it:**
+
+| Source | Setup in Osprey | Setup on the router |
+|---|---|---|
+| **BMP** | Enable **Ingest BGP-LS from this target** on a BMP target. | Mirror a BGP-LS session through BMP. |
+| **Direct BGP-LS peer** | Use **+** on the BGP instance, or open **Reports > Routing > BGP-LS...**, then **Sources**, and add a peer. | Configure a neighbor for Osprey and enable link-state export for it. |
+
+For direct peering, Osprey initiates the connection to the router's TCP port 179. It does not listen for inbound BGP connections or advertise routes. Set the peer's AS, routing domain, addresses, hold time, and object budget in the form. A hold time of 0 disables keepalives. Engineers and administrators can manage peers.
+
+**Waiting for the initial database.** Osprey waits until the initial export finishes before using the new topology. It keeps the previous view while the dump is arriving.
+
+- If the source sends **End-of-RIB**, Osprey records observed completion.
+- If the source omits it, Osprey can infer completion after a quiet interval. The source shows **completion inferred from quiet**. Objects absent from that dump are not deleted merely because they were missing.
+- Enable **Require observed End-of-RIB** on the source to wait for an actual marker. The previous view remains until one arrives.
+
+Some exporters omit End-of-RIB. BMP Loc-RIB does not define such a completion marker. Inferred completion records that distinction; it does not by itself indicate lost data.
+
+**Incomplete or rejected input.** Each source has an object budget (`max_bgpls_nlri`). Exceeding it makes Osprey refuse that source's scope rather than draw an incomplete topology. Lost batches, a full ingest queue, message-bus failures, and invalid advertisements can also cause a refusal. The **BGP-LS panel** identifies the source and reason. Affected projected areas can become empty.
+
+Check the stated cause before reconnecting. Recovery needs a fresh session and a complete export within the budget; malformed advertisements also require correcting the exporter.
+
+**Using the topology:**
+
+- Areas appear in the sidebar with a **BGP-LS** badge. The **Sources** tab identifies the feeding source.
+- Devices, links, and prefixes are available to the canvas, paths, simulation, and reports. Path explanations identify BGP-LS areas and reconstructed interface or designated-router identities.
+- The **LSDB Browser** is unavailable for BGP-LS-only areas because the export contains no LSA headers. Stub/NSSA area types must be declared in the area's settings; BGP-LS does not supply them.
+- Osprey selects management-address candidates for SNMP and DNS enrichment. The displayed source distinguishes an observed address from an unverified router-ID fallback.
+- Exported segment-routing details, including SRGB/SRLB, node MSD, and prefix/adjacency SIDs, populate the SR inventory when supplied.
+
+**Source precedence.** An enabled GRE or SNMP recorder takes precedence in its area. Disable it to let BGP-LS supply that area; re-enable it to return to the recorder. A polling failure alone does not trigger this switch.
+
+BGP-LS recorder rows are read-only and appear as **BGP-LS ·** followed by the target or peer name. Change settings on the source itself. Deleting the source removes its projection and recorder row.
+
+BGP-LS devices count toward the license node limit. A large export can exceed the 32-node evaluation allowance, which has no grace period and refuses the excess at discovery; see [License](Administration#license-section) for admission behavior.
+
 ### Collector Status
 
 Each area shows one aggregated status dot. Click its right-aligned acquisition-method label
@@ -340,11 +379,46 @@ Active, pre-handoff IS-IS bootstrap children show no actions. Completed Auto-cre
 children are operator-managed and show the normal actions. A covering recorder homed in
 another area is informational/read-only here; manage it from its home area.
 
-To retire an auto-created IS-IS Level 1 recorder, pause it and verify that it stops. A covering BGP-LS source can then take over. Pausing preserves the area, history, and layouts. Deleting a recorder removes its configuration; deleting the area is a separate action. Follow [Stopping or Replacing a Recorder](Tools#stopping-or-replacing-a-recorder) before removing a source.
+To retire an auto-created IS-IS Level 1 recorder, pause it and verify that it stops. A covering BGP-LS source can then take over. Pausing preserves the area, history, and layouts. Deleting a recorder removes its configuration; deleting the area is a separate action. Follow [Stopping or Replacing a Recorder](#stopping-or-replacing-a-recorder) before removing a source.
 
 > **Tip**: When multiple recorders exist on the same area (for example GRE plus SNMP),
 > the area dot summarizes them while the expanded block preserves each source's exact
 > state and evidence.
+
+### Stopping or Replacing a Recorder
+
+Use these steps for a recorder whose management actions are available. You need an administrator or engineer account. Check all sources covering the area before stopping one: another recorder may continue updating the same topology.
+
+1. Expand the area's **GRE**, **SNMP**, or **BGP-LS** label and identify the source you intend to replace. A recorder shown as covering another area must be managed from its home area.
+2. Note its protocol, area or level, endpoints, and credentials. Follow the relevant [discovery procedure](#3-setting-up-topology-discovery) for the replacement. A replacement GRE recorder must have a valid tunnel endpoint combination; do not assume duplicate tunnels can run together.
+3. When the two sources can coexist, verify the replacement's data before pausing the old recorder. Otherwise, plan for the collection gap during the switch.
+4. Pause the old recorder and confirm its status becomes **stopped**. Check that the intended replacement supplies current data for the area.
+5. Keep the paused configuration while validating the replacement. Delete it when it is no longer needed. Removing that configuration is separate from deleting the area or its topology.
+
+Pausing a topology recorder does not pause [SNMP enrichment and traffic polling](#snmp-traffic-monitoring). Pausing regular SNMP polling also does not stop every on-demand request. Historical data remains subject to its configured retention.
+
+If a recorder has no management actions, check the [IS-IS bootstrap ownership rules](#is-is-bootstrap-to-strict-per-area-recorders). If area deletion is blocked, follow the named source dependency instead of repeatedly trying to delete it.
+
+### Network Enrichment
+
+Open **Enrichment** from a network's sidebar row to check its SNMP capabilities and coverage. Each card shows whether a capability is enabled and the health of its observations. Expand a card for its interval and settings; enabled does not necessarily mean that data has been received.
+
+For SNMP discovery, click the uncovered-device count when offered to see which devices lack coverage. Check their targets and credentials before changing discovery settings. **Run discovery now** requests an immediate interface-discovery pass; it does not reset the network or create a GRE recorder.
+
+Administrators can use the SNMP section's **Enabled / Paused** button to pause or resume polling for this network. Existing observations remain visible when polling is paused, so check their age before using them. Capability and credential changes also require an administrator.
+
+See [L2 configuration](#per-network-l2-configuration) for neighbor discovery and [MPLS discovery](#mpls-discovery-te-tunnels-l3vpns--l2vpn-pseudowires) for service-specific requirements.
+
+#### SNMP Settings (per network)
+
+Open the network's **Enrichment panel** from the sidebar to configure SNMP and L2 discovery for that network:
+
+- **Capability cards** with per-capability toggles and intervals: interface discovery/enrichment, traffic counters, L2 enrichment (LLDP/CDP), and L2 switch crawling. Each card shows live health (last run, queue size, neighbor counts).
+- **Pause polling**: Pauses regular enrichment and counter collection for the network. On-demand boost and separate topology recorders can still run.
+- **Credential profiles**: primary and fallback profile selectors (fallback is tried automatically when primary credentials fail).
+- **Advanced**: PDU timeout, retries, auto-disable threshold, counter poll interval, L2 stale retention, include-routers-in-crawl, and **L2 crawler operations** (run a crawl cycle now, reset this network's crawler queue — admin only).
+
+The LLDP/CDP and crawling ON/OFF toggles are also available inline in the network edit form in the sidebar. See [Per-Network L2 Configuration](#per-network-l2-configuration).
 
 ### SNMP Traffic Monitoring
 
@@ -419,36 +493,9 @@ An `Et0/1 ↔ Et0/1.100` observation does not mean tagged and untagged traffic s
 
 **L2 canvas overlay:**
 
-When L2 data is available, click the **L2** toggle button in the toolbar to display Layer 2 switches and links on the canvas alongside the IGP topology. See [L2 Topology Overlay](#l2-topology-overlay) below.
+When L2 data is available, click the **L2** toggle button in the toolbar to display Layer 2 switches and links on the canvas alongside the IGP topology. See [L2 Topology Overlay](Topology-Canvas#l2-topology-overlay).
 
 > **Note**: L2 neighbor discovery requires SNMP targets to be configured. It runs during the regular SNMP discovery interval (default 6 hours).
-
-### L2 Topology Overlay
-
-The L2 toggle button in the toolbar renders discovered switches and L2 adjacencies on the topology canvas as an overlay alongside the L3 IGP topology (OSPF or IS-IS).
-
-**What it shows:**
-
-- **L2 switches** appear as dashed-border nodes, positioned near their connected L3 routers.
-- **L2 links** appear as dashed gray edges between switches and between switches and routers.
-- **Router-to-router L2 edges** are suppressed -- only edges to L2-only devices are shown (avoids duplicating the existing OSPF links).
-
-**Interaction:**
-
-- Click an L2 edge to open the **L2 Link Detail Panel**, showing LLDP/CDP adjacency details, capabilities, and protocol.
-- Where parallel L2 links are grouped under a **LAG** marker, click it to inspect the member links and ports. The grouping does not by itself prove that the devices have configured a port channel.
-- Right-click context menu guards prevent actions that do not apply to L2-only devices (RIB, SSH, SPF tree).
-- L2 topology auto-refreshes via WebSocket when changes are detected.
-
-### Network Enrichment
-
-Open **Enrichment** from a network's sidebar row to check its SNMP capabilities and coverage. Each card shows whether a capability is enabled and the health of its observations. Expand a card for its interval and settings; enabled does not necessarily mean that data has been received.
-
-For SNMP discovery, click the uncovered-device count when offered to see which devices lack coverage. Check their targets and credentials before changing discovery settings. **Run discovery now** requests an immediate interface-discovery pass; it does not reset the network or create a GRE recorder.
-
-Administrators can use the SNMP section's **Enabled / Paused** button to pause or resume polling for this network. Existing observations remain visible when polling is paused, so check their age before using them. Capability and credential changes also require an administrator.
-
-See [L2 configuration](#per-network-l2-configuration) for neighbor discovery and [MPLS discovery](#mpls-discovery-te-tunnels-l3vpns--l2vpn-pseudowires) for service-specific requirements.
 
 ### Per-Network L2 Configuration
 
@@ -477,23 +524,6 @@ These actions require an administrator:
 
 - **Clear L2 Data** — hover over the network's sidebar row to find this button. It deletes the network's L2 neighbor and discovered-neighbor data; enabled discovery can populate it again.
 - **Reset queue** — open the network's **Enrichment > Advanced** section. It clears the switch crawler's discovered-target records so targets can be reconsidered, without deleting existing L2 neighbor data.
-
-### Multi-Protocol Devices
-
-The same physical device can run both OSPF and IS-IS simultaneously. Osprey automatically correlates devices across protocols using TE Router ID (IS-IS TLV 134) and SNMP sysName matching. Each protocol is managed under its own protocol instance in the sidebar.
-
-The canvas can show checked areas from multiple protocol instances together. When SNMP identifies a shared physical interface, Osprey merges its protocol links into one edge. Open the link details to compare protocols. A path query or simulation still uses its selected protocol instance.
-
-### IS-IS Event Types
-
-IS-IS topology changes generate events similar to OSPF but with IS-IS-specific types:
-
-- **LSP Update**: An IS-IS Link State PDU was updated (analogous to OSPF LSA Update).
-- **LSP Purge**: An LSP was purged from the LSDB (analogous to LSA MaxAge).
-- **IS-IS Adjacency Change**: An IS-IS adjacency transitioned state (up/down).
-- **DIS Change**: The Designated Intermediate System changed on a broadcast segment (analogous to OSPF DR Change).
-
-These events appear in the Activity Tray, event history, and incident correlation alongside OSPF events.
 
 ### Setting Up BGP Monitoring (BMP)
 
@@ -582,6 +612,26 @@ Once connected, BGP peers appear within seconds and routes populate as Route Mon
 
 > **Route reflectors**: A reflector can provide a broad view of the AS, but its Loc-RIB contains its own selected routes. Visibility still depends on export policy, address families, and the routes the reflector receives. It is not every client's complete set of alternatives.
 
+#### BMP Targets
+
+BMP targets are managed directly from the sidebar. Create a BGP protocol instance (see [Setting Up BGP Monitoring](#setting-up-bgp-monitoring-bmp)), then expand it in the sidebar to manage targets. Targets can also be managed via the REST API (`/api/v1/bgp/targets`).
+
+**Sidebar management:**
+
+1. Hover over a BGP protocol instance in the sidebar and click **+** > **Add Target**.
+2. Enter a name, router IP, and RIB mode in the quick-add dialog.
+3. The target appears under the protocol instance with a status indicator.
+4. Right-click a target for **Show Peers**, **Show Routes**, or **Copy Router IP**.
+5. Hover over its row to edit, enable/disable, or delete the target.
+
+**RIB modes**: `loc_rib` (router's best paths), `adj_rib_in_post` (all received routes post-policy), `none` (peer monitoring only).
+
+**Status indicators**: Pending (awaiting connection), Connected (green, active session), Disconnected, Error (red).
+
+When a target is deleted, all associated BGP peers and RIB data are automatically removed.
+
+> **Note**: The BMP server listens on TCP port 11019 by default. Configure this in `osprey.yaml` under `bmp.listen_address`. The `bmp.allowed_cidrs` setting restricts which IPs can connect.
+
 #### EVPN Visibility (automatic)
 
 If your fabric runs EVPN (RFC 7432 -- EVPN-VXLAN or MPLS-based E-LAN / EVPN-VPWS), Osprey picks it up from the same BMP feed with **no extra Osprey configuration**: the moment BMP messages carry the EVPN address family (AFI 25 / SAFI 70), EVPN instances are discovered and a **Reports > Routing > EVPN** entry appears automatically.
@@ -589,45 +639,6 @@ If your fabric runs EVPN (RFC 7432 -- EVPN-VXLAN or MPLS-based E-LAN / EVPN-VPWS
 The only requirement is on the router side: the BMP-exporting router must actually *carry* the EVPN routes. Make sure the EVPN address family is active on the sessions BMP monitors -- typically a route reflector that participates in the EVPN mesh. On a router that should see all EVPN routes regardless of its own route-target imports (a dedicated monitoring peer), disable RT filtering (e.g. `no bgp default route-target filter` on IOS-XE).
 
 Each BMP target has an EVPN route budget (`max_evpn_routes`, API-configurable per target). If a target exceeds it, additional routes are dropped (withdrawals still process) and the EVPN panel shows the instance data as **truncated** -- never silently incomplete.
-
-#### BGP-LS Topology Export (two ways in)
-
-BGP-LS lets a router export nodes, links, and prefixes from its IGP database. Use it when you can obtain a link-state export but cannot deploy a GRE or SNMP recorder. Osprey labels this data **Router exported**. BGP-LS does not include the original LSA/LSP headers.
-
-**Choose how to receive it:**
-
-| Source | Setup in Osprey | Setup on the router |
-|---|---|---|
-| **BMP** | Enable **Ingest BGP-LS from this target** on a BMP target. | Mirror a BGP-LS session through BMP. |
-| **Direct BGP-LS peer** | Use **+** on the BGP instance, or open **Reports > Routing > BGP-LS...**, then **Sources**, and add a peer. | Configure a neighbor for Osprey and enable link-state export for it. |
-
-For direct peering, Osprey initiates the connection to the router's TCP port 179. It does not listen for inbound BGP connections or advertise routes. Set the peer's AS, routing domain, addresses, hold time, and object budget in the form. A hold time of 0 disables keepalives. Engineers and administrators can manage peers.
-
-**Waiting for the initial database.** Osprey waits until the initial export finishes before using the new topology. It keeps the previous view while the dump is arriving.
-
-- If the source sends **End-of-RIB**, Osprey records observed completion.
-- If the source omits it, Osprey can infer completion after a quiet interval. The source shows **completion inferred from quiet**. Objects absent from that dump are not deleted merely because they were missing.
-- Enable **Require observed End-of-RIB** on the source to wait for an actual marker. The previous view remains until one arrives.
-
-Some exporters omit End-of-RIB. BMP Loc-RIB does not define such a completion marker. Inferred completion records that distinction; it does not by itself indicate lost data.
-
-**Incomplete or rejected input.** Each source has an object budget (`max_bgpls_nlri`). Exceeding it makes Osprey refuse that source's scope rather than draw an incomplete topology. Lost batches, a full ingest queue, message-bus failures, and invalid advertisements can also cause a refusal. The **BGP-LS panel** identifies the source and reason. Affected projected areas can become empty.
-
-Check the stated cause before reconnecting. Recovery needs a fresh session and a complete export within the budget; malformed advertisements also require correcting the exporter.
-
-**Using the topology:**
-
-- Areas appear in the sidebar with a **BGP-LS** badge. The **Sources** tab identifies the feeding source.
-- Devices, links, and prefixes are available to the canvas, paths, simulation, and reports. Path explanations identify BGP-LS areas and reconstructed interface or designated-router identities.
-- The **LSDB Browser** is unavailable for BGP-LS-only areas because the export contains no LSA headers. Stub/NSSA area types must be declared in the area's settings; BGP-LS does not supply them.
-- Osprey selects management-address candidates for SNMP and DNS enrichment. The displayed source distinguishes an observed address from an unverified router-ID fallback.
-- Exported segment-routing details, including SRGB/SRLB, node MSD, and prefix/adjacency SIDs, populate the SR inventory when supplied.
-
-**Source precedence.** An enabled GRE or SNMP recorder takes precedence in its area. Disable it to let BGP-LS supply that area; re-enable it to return to the recorder. A polling failure alone does not trigger this switch.
-
-BGP-LS recorder rows are read-only and appear as **BGP-LS ·** followed by the target or peer name. Change settings on the source itself. Deleting the source removes its projection and recorder row.
-
-BGP-LS devices count toward the license node limit. A large export can exceed the 32-node evaluation allowance, which has no grace period and refuses the excess at discovery; see [License](Administration#license-section) for admission behavior.
 
 ### MPLS Discovery (TE Tunnels, L3VPNs & L2VPN Pseudowires)
 
