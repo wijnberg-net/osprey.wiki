@@ -1,8 +1,7 @@
 # API & Integrations
 
 Use the Osprey API to read network observations from your own scripts, dashboards
-or other clients. Requests go to **your Osprey installation**, not to this wiki
-or the documentation website.
+or other clients. Send requests to your Osprey installation’s API endpoint.
 
 - [API reference and editions](https://www.wijnberg.net/api/)
 - [Release downloads](https://github.com/wijnberg-net/osprey/releases)
@@ -13,12 +12,15 @@ or the documentation website.
 Read-only API keys are available from **Osprey 1.4.3**. Ask an administrator to
 create a dedicated key under **Admin > Users & Security > API Keys**, leaving
 **Read-only access** enabled. Give it a recognizable name and an expiry date.
+Set the key's **Role** to **operator** for an observation-only integration.
 Store the secret securely; Osprey shows it only once. Do not paste it into tickets,
 source control or conversations with external services.
 
-Read-only keys allow a specific set of observation requests, not every GET
-endpoint. Their owner's permissions still apply. They are not restricted to a
-particular tenant or network. The operator role alone is **not** read-only.
+Read-only keys allow a [specific set of observation requests](https://www.wijnberg.net/api/v1.4.3/api-read-only-api-keys.html),
+not every GET endpoint. The effective role is the lower of the key's role and
+its owner's current role. Role and read-only access are separate controls:
+the operator role alone is **not** read-only. Keys are not restricted to a
+particular tenant or network.
 
 ## Make your first request
 
@@ -52,6 +54,22 @@ Expect **403** for a working read-only key. A **200** means this restriction is
 not being enforced; do not give that key to a read-only client. A **401** means
 authentication failed. On older servers, a successful key-creation request does
 not establish read-only protection: unsupported fields can be ignored.
+This deliberate denial may appear as `api_key.read_only_denied` in the audit
+log and as a server warning; repeated denials are sampled.
+
+## Choose an area
+
+`GET /api/v1/hierarchy/tree` returns an object containing a `networks` array.
+Within each network, follow `autonomous_systems`, `routing_domains` and
+`protocol_instances` to their `areas`. Use the chosen area's `id` UUID in
+`GET /api/v1/devices?area_id=<uuid>` and `GET /api/v1/events?area_id=<uuid>`.
+The area's `area_id` property (for example `0.0.0.0`) is a protocol label,
+not the identifier these queries require. The hierarchy endpoint is available
+to read-only keys but is not yet included in the OpenAPI subset.
+
+The 1.4.3 HTML hierarchy example omits the outer `networks` wrapper; use the
+object shape above. Networks and devices use the `data` response array;
+events use `events`. Pagination metadata is alongside those arrays.
 
 ## Choose the matching reference
 
@@ -66,7 +84,11 @@ or reference edition. When importing it into a client, set the server URL to
 `https://your-osprey-server/api/v1`; its relative `/api/v1` URL must not be resolved
 against the documentation host.
 
-Start with low request rates and request only the scope and time range you need.
+The read-only route list also includes device details, device interfaces, link
+details and alert details, which are not in that OpenAPI subset.
+
+Follow the [rate limits for your reference edition](https://www.wijnberg.net/api/v1.4.3/api-rate-limiting.html)
+and request only the scope and time range you need.
 Follow each endpoint's pagination and evidence limitations: missing observations
 are not proof that the network is healthy. Keep credentials and returned network
 data within the services you trust. Revoke the dedicated key when the integration
