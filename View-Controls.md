@@ -4,6 +4,20 @@ All view settings are accessed from the **View** menu in the menu bar.
 
 ![The View menu open, listing Node Labels, Link Labels, Color, Theme, Icons, Filters, Size, and the Grid, Area Boundaries, Area Cloud Overview, L2 Devices, Sidebar and Activity toggles](images/ug-09-view-menu.webp)
 
+### Renderer preference
+
+Open **View > Renderer** to choose how Osprey draws the topology:
+
+- **Canvas** is the default and recommended option.
+- **WebGL — Beta (not recommended)** is experimental. Some status indicators and
+  path markings may be missing, icons may be less sharp, and labels may briefly disappear.
+
+To switch, select an option, save any layout or form changes, then reload the
+browser tab. The new renderer takes effect after the reload.
+
+Osprey remembers your choice when you reload this tab. It applies only to your
+account in this tab; it does not change the view for other users, tabs or devices.
+
 ### Cloud View Toggle
 
 Toggle **View > Area Cloud Overview** to switch between cloud view (aggregated areas) and full topology (all devices). See [Area Cloud Overview](Topology-Canvas#area-cloud-overview) in Section 4 for details. The toggle state persists across sessions. When auto-activated by threshold, you can manually toggle off to see the full topology.

@@ -1,20 +1,5 @@
 ## 6. Device & Link Inspection
 
-### Renderer preference
-
-Open **View > Renderer** to choose **Canvas** or **WebGL — Beta
-(not recommended)**. This choice belongs to your account in this browser tab,
-not to the Osprey installation. Canvas is the default. WebGL can omit status and
-path markings; icons may look coarser and labels may temporarily fade.
-
-Save any unsaved layout or form changes, then reload the tab to apply a changed
-choice. Osprey never reloads or replaces your canvas automatically. The choice
-survives reloads through browser session storage, but is not synced to other
-devices or existing tabs. A fresh tab session defaults to Canvas. Browsers may
-copy session storage when duplicating a tab or restore it when reopening a closed
-tab; those tabs remain independent afterwards. If session storage is blocked,
-Osprey reports the failure and leaves the preference unchanged.
-
 ### Hover Tooltips
 
 Hover over a device or a link on the canvas for a compact at-a-glance card (no click needed). After a brief delay the tooltip shows:
