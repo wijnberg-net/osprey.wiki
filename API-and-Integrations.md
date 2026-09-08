@@ -4,7 +4,7 @@ Use the Osprey API to read network observations from your own scripts, dashboard
 or other clients. Requests go to **your Osprey installation**, not to this wiki
 or the documentation website.
 
-- [API reference and editions](https://wijnberg-net.github.io/osprey/)
+- [API reference and editions](https://www.wijnberg.net/api/)
 - [Release downloads](https://github.com/wijnberg-net/osprey/releases)
 - [API key management](https://github.com/wijnberg-net/osprey/wiki/Administration#api-keys)
 
