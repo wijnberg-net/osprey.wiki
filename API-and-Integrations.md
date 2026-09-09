@@ -4,10 +4,15 @@ Use the Osprey API to read network observations from your own scripts, dashboard
 or other clients. Send requests to your Osprey installation’s API endpoint.
 
 - [API reference and editions](https://www.wijnberg.net/api/)
+- [Current development reference](https://www.wijnberg.net/api/development/) · [OpenAPI JSON](https://www.wijnberg.net/api/development/openapi.json)
 - [Release downloads](https://github.com/wijnberg-net/osprey/releases)
 - [API key management](https://github.com/wijnberg-net/osprey/wiki/Administration#api-keys)
 
 ## Start with read-only access
+
+The development reference describes the latest implementation, including 20
+reviewed OpenAPI operations. Some features require a newer build than release
+1.4.3; check your installation's capabilities and the version notes below.
 
 Read-only API keys are available from **Osprey 1.4.3**. Ask an administrator to
 create a dedicated key under **Admin > Users & Security > API Keys**, leaving
@@ -94,14 +99,35 @@ has its own URL and remains available when a newer release appears. The same
 reference is bundled with its installation at `/api-reference/`.
 
 The HTML pages describe the broader API. The downloadable **OpenAPI specification
-covers eight observation operations**, not the complete API or every operation
+covers a reviewed set of observation operations**, not the complete API or every operation
 allowed by a read-only key. Obtain `openapi.json` from the matching GitHub release
 or reference edition. When importing it into a client, set the server URL to
 `https://your-osprey-server/api/v1`; the 1.4.3 specification uses a relative
 `/api/v1` URL, which must not be resolved against the documentation host.
 
 The read-only route list also includes device details, device interfaces, link
-details and alert details, which are not in that OpenAPI subset.
+details and alert details. Those routes and hierarchy discovery are included
+in the maintained development specification; they are absent from the published
+1.4.3 OpenAPI subset.
+
+Newer development builds also offer authenticated `GET /api/v1/capabilities`,
+including access with a read-only key. It identifies supported API features and
+the bundled OpenAPI path; it does not describe configured protocols or network
+health. Resolve its `openapi_url` against your installation origin. If an older
+installation returns 404, keep using its matching release reference.
+
+If capabilities includes `observations.list_etag`, device/link list responses
+support conditional requests. Keep the ETag with its list URL and body, then
+send `If-None-Match` when checking that same URL again. A 304 has no JSON body;
+reuse the saved response. This reduces data transfer, not database work.
+
+Development builds advertising `api_keys.read_only_incidents` in capabilities
+allow restricted keys to read `/api/v1/incidents` and `/api/v1/incidents/{id}`.
+Use the list's incident UUID for details. Incident reads are installation-wide;
+acknowledge/resolve and upgrades remain denied. A 500 means the incident or its
+child events could not be read; do not treat it as an empty successful result.
+Older installations may reject these reads with 403. BGP and device-neighbor
+operations in OpenAPI still require ordinary credentials.
 
 Follow the [rate limits for your reference edition](https://www.wijnberg.net/api/v1.4.3/api-rate-limiting.html)
 and request only the scope and time range you need.
