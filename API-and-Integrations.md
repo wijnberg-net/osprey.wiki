@@ -4,15 +4,14 @@ Use the Osprey API to read network observations from your own scripts, dashboard
 or other clients. Send requests to your Osprey installation’s API endpoint.
 
 - [API reference and editions](https://www.wijnberg.net/api/)
-- [Current development reference](https://www.wijnberg.net/api/development/) · [OpenAPI JSON](https://www.wijnberg.net/api/development/openapi.json)
+- [Osprey 1.4.4 reference](https://www.wijnberg.net/api/v1.4.4/) · [OpenAPI JSON](https://www.wijnberg.net/api/v1.4.4/openapi.json)
 - [Release downloads](https://github.com/wijnberg-net/osprey/releases)
 - [API key management](https://github.com/wijnberg-net/osprey/wiki/Administration#api-keys)
 
 ## Start with read-only access
 
-The development reference describes the latest implementation, including 20
-reviewed OpenAPI operations. Some features require a newer build than release
-1.4.3; check your installation's capabilities and the version notes below.
+The 1.4.4 reference includes 20 reviewed OpenAPI operations. Check your
+installation's version and capabilities; the notes below distinguish older releases.
 
 Read-only API keys are available from **Osprey 1.4.3**. Ask an administrator to
 create a dedicated key under **Admin > Users & Security > API Keys**, leaving
@@ -21,7 +20,7 @@ Set the key's **Role** to **operator** for an observation-only integration.
 Store the secret securely; Osprey shows it only once. Do not paste it into tickets,
 source control or conversations with external services.
 
-Read-only keys allow a [specific set of observation requests](https://www.wijnberg.net/api/v1.4.3/api-read-only-api-keys.html),
+Read-only keys allow a [specific set of observation requests](https://www.wijnberg.net/api/v1.4.4/api-read-only-api-keys.html),
 not every GET endpoint. The effective role is the lower of the key's role and
 its owner's current role. Role and read-only access are separate controls:
 the operator role alone is **not** read-only. Keys are not restricted to a
@@ -70,13 +69,21 @@ Within each network, follow `autonomous_systems`, `routing_domains` and
 `GET /api/v1/devices?area_id=<uuid>` and `GET /api/v1/events?area_id=<uuid>`.
 The area's `area_id` property (for example `0.0.0.0`) is a protocol label,
 not the identifier these queries require. The hierarchy endpoint is available
-to read-only keys but is not yet included in the OpenAPI subset.
+to read-only keys and is included in the 1.4.4 OpenAPI subset.
 
 The 1.4.3 HTML hierarchy example omits the outer `networks` wrapper; use the
 object shape above. Networks and devices use the `data` response array;
 events use `events`. Pagination metadata is alongside those arrays.
 
-## Error handling in 1.4.3
+## Error handling and compatibility
+
+In 1.4.4, ordinary REST errors use the structured `error.code`/`error.message`
+envelope. Check HTTP status and content type too: authentication protocols and
+reverse proxies can have other response formats. For configuration clients,
+use the documented POST toggle actions; older PUT aliases remain deprecated.
+Toggle actions reverse state and must not be retried automatically.
+
+### Older 1.4.3 installations
 
 Error responses are not uniform in this release. Ordinary REST endpoints can
 return either `{"error":{"code":"NOT_FOUND","message":"alert not found"}}`
@@ -107,10 +114,10 @@ or reference edition. When importing it into a client, set the server URL to
 
 The read-only route list also includes device details, device interfaces, link
 details and alert details. Those routes and hierarchy discovery are included
-in the maintained development specification; they are absent from the published
+in the 1.4.4 specification; they are absent from the published
 1.4.3 OpenAPI subset.
 
-Newer development builds also offer authenticated `GET /api/v1/capabilities`,
+Osprey 1.4.4 also offers authenticated `GET /api/v1/capabilities`,
 including access with a read-only key. It identifies supported API features and
 the bundled OpenAPI path; it does not describe configured protocols or network
 health. Resolve its `openapi_url` against your installation origin. If an older
@@ -121,7 +128,7 @@ support conditional requests. Keep the ETag with its list URL and body, then
 send `If-None-Match` when checking that same URL again. A 304 has no JSON body;
 reuse the saved response. This reduces data transfer, not database work.
 
-Development builds advertising `api_keys.read_only_incidents` in capabilities
+Osprey 1.4.4 installations advertising `api_keys.read_only_incidents` in capabilities
 allow restricted keys to read `/api/v1/incidents` and `/api/v1/incidents/{id}`.
 Use the list's incident UUID for details. Incident reads are installation-wide;
 acknowledge/resolve and upgrades remain denied. A 500 means the incident or its
@@ -129,7 +136,7 @@ child events could not be read; do not treat it as an empty successful result.
 Older installations may reject these reads with 403. BGP and device-neighbor
 operations in OpenAPI still require ordinary credentials.
 
-Follow the [rate limits for your reference edition](https://www.wijnberg.net/api/v1.4.3/api-rate-limiting.html)
+Follow the [rate limits for your reference edition](https://www.wijnberg.net/api/v1.4.4/api-rate-limiting.html)
 and request only the scope and time range you need.
 Follow each endpoint's pagination and evidence limitations: missing observations
 are not proof that the network is healthy. Keep credentials and returned network
