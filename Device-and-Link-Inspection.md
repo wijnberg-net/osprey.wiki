@@ -14,6 +14,27 @@ Picking up a node closes hover cards immediately. No node, link or area cards
 appear while you drag. After releasing the node, move away and hover again to
 show a card.
 
+### SRv6 and Local Repair
+
+The **SRv6** tab appears on live IS-IS devices with advertised SRv6 capabilities,
+locators or adjacency SIDs. It groups capabilities, named maximum SID depths,
+locators and End/End.X SIDs by area. The area UUID remains available on hover. These are live observations;
+historical views explain that this information is unavailable at the selected time.
+
+Within a live SRv6 observation, **Calculate local repair** lets you select a
+destination router and a failed local link or neighbor. The calculation uses
+one IS-IS area's ordinary metrics and checks all equal-cost branches. It shows
+the post-failure path, outgoing circuit, ordinary LFA neighbors and any logical
+node/adjacency instructions needed before the original destination segment.
+The result also attempts to bind each instruction to an advertised End/End.X
+SID in topology 0, algorithm 0. Missing, ambiguous or unsupported evidence has
+an explanation. A destination End candidate is separate from the unobserved
+original packet destination. The depth table compares minimum requirements
+with node MSD advertisements; link overrides and the original packet's complete
+segment list remain unverified. A match is not an installed TI-LFA verdict.
+Changing an input clears the old result. Missing or truncated inputs are shown
+as errors, not protection verdicts.
+
 ### Multi-Protocol Devices
 
 The same physical device can run both OSPF and IS-IS simultaneously. Osprey automatically correlates devices across protocols using TE Router ID (IS-IS TLV 134) and SNMP sysName matching. Each protocol is managed under its own protocol instance in the sidebar.
@@ -260,6 +281,13 @@ When BGP monitoring (BMP) provides enough evidence, a cross-domain query goes on
 - **opaque** — no usable evidence inside that domain: it renders as a cloud with a note (e.g. "exit toward AS 65200 unknown — no session data") instead of guessed hops.
 
 An active MPLS-TE headend adds the note **IGP shortest path; TE steering may differ**. Tunnel state is live-only, so that annotation is unavailable in Time Travel.
+
+Ordinary live device-to-device and prefix paths also check for known active TE
+headends, including ECMP alternatives. Their explanation says **IGP-derived
+path; TE steering may differ** and names a headend. This indicates possible
+steering, not proof that traffic uses a tunnel. If the inventory lookup fails,
+the explanation states that TE steering was not evaluated. No TE note does not
+establish that a network has no tunnels; discovery coverage still applies.
 
 Historical stitched paths use the BGP history, topology snapshots, and EIGRP samples available at the selected time. Missing EIGRP coverage makes the affected domain opaque. Explanations identify other missing historical evidence, such as SNMP session observations and L2 port details.
 

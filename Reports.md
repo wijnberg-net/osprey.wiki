@@ -14,7 +14,7 @@ Most table-based report panels share these common features:
     - `\d{3}` -- match rows containing three consecutive digits
     - `0\.0\.0\.0` -- match literal IP address (dots escaped)
   - Invalid regex patterns (e.g., `[unclosed`) show a red border on the input and fall back to literal substring match, so typing is never broken.
-  - The regex toggle is hidden on panels that use server-side search (CDP/LLDP Neighbors, and Prefixes/External Routes/Inter-Area Routes in live mode), since the server does not support regex. In time-travel (historical) mode, these panels switch to client-side filtering and the toggle appears.
+  - Live route reports support server-side text and regex search. The external-default preset supplies an exact filter and hides the search input.
 - **Column configuration**: Click the gear icon to show/hide columns and drag-to-reorder.
 - **Sorting**: Click any column header to sort ascending, click again for descending.
 - **CSV export**: Download the current (filtered, sorted) view as CSV.
@@ -189,9 +189,37 @@ Columns: Network, Metric, Advertising Router, Router, First Seen, Last Seen.
 
 **Reports > Routing > External Routes**
 
-Shows Type 5 and Type 7 external routes. CSV export filename: `external-routes.csv`.
+Shows stored Type 5/7 external advertisements, grouped by process, prefix,
+metric type and LSA type. Type 5 uses E1/E2; Type 7 uses N1/N2. **Advertisers**
+counts distinct stored devices within each group. **Process** identifies the
+network, AS, routing domain, protocol, process and address family. An NSSA
+original and translation can have different advertisers; counts do not establish
+independent origins.
 
-Columns: Network, Type (E1/E2 badge), Metric, Advertising Router, Router, Forward Address, NSSA (amber badge for Type 7 routes), Tag, First Seen, Last Seen.
+Choose **View > External OSPF defaults** for exactly `0.0.0.0/0` and `::/0` in
+the selected scope. This is a stored-observation report, without a completeness
+or freshness claim, even when rows are present. Advertisements from unknown
+originators are not stored. SNMP external changes may only appear at the hourly
+refresh; a stopped area can retain old rows indefinitely.
+
+Click a prefix for **all** its types/processes in scope, with router names and
+per-area rows. **Record Since** is when that area record was first stored; it
+resets when the advertisement disappears from snapshots for a while. The summary
+shows the earliest current record start. **Last Seen** is visible by default in
+the preset; the summary's **Newest Last Seen** is the newest contributing row,
+not proof that every row is current. Timestamps are UTC, not configuration history.
+
+Page/sort refresh retains the previous rows with Updating status and disables
+navigation/CSV until completion. CSV exports the loaded page and visible columns
+as `external-ospf-defaults.csv` (`external-routes.csv` for the ordinary view).
+Stable sort tie-breakers do not freeze changing data between page requests.
+Entering Time Travel exits the preset; returning to live keeps All external
+routes until the user explicitly selects the preset again.
+
+Stub-area summary defaults, IS-IS defaults, default history and per-router
+route-choice impact are outside this preset. Type-5 rows in known stub/NSSA
+areas, including totally variants, are excluded from the two report readers.
+No acquisition or route-computation behavior is changed by this view.
 
 #### BGP Peers
 

@@ -226,6 +226,11 @@ Before handoff, child cards show **Managed**. Their configuration is read-only w
 
 After handoff, the badge changes to **Auto-created** and normal edit, pause, and delete controls appear. You can change the target, credentials, polling interval, and description. The recorder's generated name, assigned area, protocol placement, strict scope, and creation history remain fixed.
 
+A recorder's tunnel link reflects its observed status. When all observations
+are Down, the graph shows Down; a retained recorder object does not prove an
+active connection. Duplicate observations use an observed Up link if available.
+Withdrawn objects remain subject to the normal retention policy.
+
 Each SNMP-LSDB recorder card presents process state and effective freshness on one line,
 then area verification independently on the next line:
 

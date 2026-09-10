@@ -15,8 +15,9 @@ Open **View > Renderer** to choose how Osprey draws the topology:
 To switch, select an option, save any layout or form changes, then reload the
 browser tab. The new renderer takes effect after the reload.
 
-Osprey remembers your choice when you reload this tab. It applies only to your
-account in this tab; it does not change the view for other users, tabs or devices.
+Osprey remembers your choice for your account in this browser, including new
+tabs and future visits. Tabs that are already open apply the change when you
+reload them. Other users, browsers and devices keep their own preference.
 
 ### Cloud View Toggle
 

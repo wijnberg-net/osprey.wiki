@@ -83,6 +83,8 @@ Incidents appear in:
 
 Correlation groups events within a 30-second window and prioritizes device failures over their dependent symptoms.
 
+Acknowledging an incident records that someone is handling it. It does not disable automatic resolution: link and device failure incidents can still close when their affected links recover. The acknowledgment remains in the incident history.
+
 ### Area Partition Incidents
 
 OSPF does not signal an **area partition** (RFC 2328 §3.7): when the links joining two halves of an area fail, each half keeps flooding its own LSDB under the same Area ID, and the backbone quietly routes between the halves as if they were separate areas. Osprey detects this when two or more healthy recorders on one area persistently report device sets with **zero overlap**, and raises a dedicated incident (`area_partition`).

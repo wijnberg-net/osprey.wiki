@@ -200,6 +200,11 @@ Runtime configuration in a tabbed layout with a vertical sidebar for section nav
 
 Administrative distance (AD) determines which protocol's routes are preferred when multiple protocols advertise the same prefix. Lower values are preferred. These settings affect the Route Path computation and the per-router RIB view.
 
+These values apply across the entire Osprey installation. Defaults follow Cisco
+conventions and are not learned from the routers. Other vendor defaults or
+locally changed distances can produce different route choices, especially during
+a protocol migration. Per-device distance overrides are not available.
+
 - **OSPFv2**: Administrative distance for OSPFv2 routes (range 1--255, default: 110). Applies to all OSPFv2 route types (intra-area, inter-area, external). Internal preference within OSPF (intra > inter > external) is handled by OSPF metric comparison, not AD.
 - **OSPFv3**: Administrative distance for OSPFv3 (IPv6) routes (range 1--255, default: 110). Separate from OSPFv2 to allow independent tuning in dual-stack environments.
 - **IS-IS**: Administrative distance for IS-IS routes (range 1--255, default: 115). Applies to both Level-1 and Level-2 routes.
