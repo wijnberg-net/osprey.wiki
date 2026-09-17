@@ -4,13 +4,13 @@ Use the Osprey API to read network observations from your own scripts, dashboard
 or other clients. Send requests to your Osprey installation’s API endpoint.
 
 - [API reference and editions](https://www.wijnberg.net/api/)
-- [Osprey 1.4.4 reference](https://www.wijnberg.net/api/v1.4.4/) · [OpenAPI JSON](https://www.wijnberg.net/api/v1.4.4/openapi.json)
+- [Osprey 1.4.5 reference](https://www.wijnberg.net/api/v1.4.5/) · [OpenAPI JSON](https://www.wijnberg.net/api/v1.4.5/openapi.json)
 - [Release downloads](https://github.com/wijnberg-net/osprey/releases)
 - [API key management](https://github.com/wijnberg-net/osprey/wiki/Administration#api-keys)
 
 ## Start with read-only access
 
-The 1.4.4 reference includes 20 reviewed OpenAPI operations. Check your
+The 1.4.5 reference includes 20 reviewed OpenAPI operations. Check your
 installation's version and capabilities; the notes below distinguish older releases.
 
 Read-only API keys are available from **Osprey 1.4.3**. Ask an administrator to
@@ -20,7 +20,7 @@ Set the key's **Role** to **operator** for an observation-only integration.
 Store the secret securely; Osprey shows it only once. Do not paste it into tickets,
 source control or conversations with external services.
 
-Read-only keys allow a [specific set of observation requests](https://www.wijnberg.net/api/v1.4.4/api-read-only-api-keys.html),
+Read-only keys allow a [specific set of observation requests](https://www.wijnberg.net/api/v1.4.5/api-read-only-api-keys.html),
 not every GET endpoint. The effective role is the lower of the key's role and
 its owner's current role. Role and read-only access are separate controls:
 the operator role alone is **not** read-only. Keys are not restricted to a
@@ -69,7 +69,7 @@ Within each network, follow `autonomous_systems`, `routing_domains` and
 `GET /api/v1/devices?area_id=<uuid>` and `GET /api/v1/events?area_id=<uuid>`.
 The area's `area_id` property (for example `0.0.0.0`) is a protocol label,
 not the identifier these queries require. The hierarchy endpoint is available
-to read-only keys and is included in the 1.4.4 OpenAPI subset.
+to read-only keys and is included in the 1.4.5 OpenAPI subset.
 
 The 1.4.3 HTML hierarchy example omits the outer `networks` wrapper; use the
 object shape above. Networks and devices use the `data` response array;
@@ -136,7 +136,7 @@ child events could not be read; do not treat it as an empty successful result.
 Older installations may reject these reads with 403. BGP and device-neighbor
 operations in OpenAPI still require ordinary credentials.
 
-Follow the [rate limits for your reference edition](https://www.wijnberg.net/api/v1.4.4/api-rate-limiting.html)
+Follow the [rate limits for your reference edition](https://www.wijnberg.net/api/v1.4.5/api-rate-limiting.html)
 and request only the scope and time range you need.
 Follow each endpoint's pagination and evidence limitations: missing observations
 are not proof that the network is healthy. Keep credentials and returned network
