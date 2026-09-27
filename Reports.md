@@ -476,6 +476,37 @@ Inspect the nodes, links, and prefixes received from BGP-LS exporters. Use the *
 
 An empty panel distinguishes **no source configured** from **nothing received**. If a source is configured, check the router's link-state export and address family. For BMP sources, also check that BMP mirrors the BGP-LS session. See [BGP-LS setup](Setting-Up-Topology-Discovery#bgp-ls-topology-export-two-ways-in).
 
+##### Inspect advertised SR policies
+
+The **BGP-LS → SRv6 SIDs** tab lists explicit node SID advertisements, with the advertising node, topology, algorithm and behavior. Each row identifies whether it arrived via BMP or a direct BGP-LS peer. Stale means a monitoring gap; withheld attributes do not establish a usable behavior. Node, link and prefix rows show advertised capabilities/MSDs, End.X and locators. For projected IS-IS sources, the same evidence appears in the device’s SRv6 tab; an explicit SID can remain visible when its locator was not exported.
+
+Open **BGP-LS → SR policies** to inspect candidate paths exported by routers.
+The router must export SR-policy state into BGP-LS; ordinary topology export
+alone may not include it. Osprey receives it through an enabled BGP-LS BMP
+target or an existing receive-only BGP-LS peer.
+
+Each card shows the headend, endpoint, color, advertised preference and ordered
+encoded SID lists. Exporter and reporting peer are separate: a router may relay
+another router's policy. Different sources can disagree and remain separate.
+Use **Refresh** to read updates and withdrawals, and **Include stale** to inspect
+observations retained after a monitoring gap. Stale does not mean withdrawn.
+
+Advertised policy state does not verify hardware installation, traffic delivery
+or fast repair activation. Encoding details flag the measured older Junos format;
+encoded SID values and raw flags must not be read as proof of installation.
+
+
+Choose **View in topology** on a policy to open its node associations.
+Osprey marks the headend and numbers matched nodes in segment-list order.
+Click a matched node name to open its details. Choose a segment list when
+several were advertised; **Show associated nodes** toggles the highlights.
+
+Matches use exact advertisements within the exporter’s configured routing
+domain. Unknown or ambiguous SID owners are not selected automatically. Stale
+source evidence is labeled separately. The open panel refreshes every 15 seconds;
+closing, minimizing or entering historical mode removes the highlights.
+These node associations do not show the actual traffic path or installed state.
+
 #### MPLS-TE Tunnels
 
 **Reports > Routing > MPLS-TE Tunnels**
