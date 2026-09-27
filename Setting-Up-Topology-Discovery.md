@@ -12,6 +12,20 @@ GRE and SNMP can cover the same area. BGP-LS can supply topology where neither i
 
 **EIGRP** uses SNMP to read each router's neighbors and forwarding information. It has no shared link-state database. **BGP routes and history** use BMP. **Layer 2 neighbors** use LLDP/CDP through SNMP. Their setup is described below.
 
+An EIGRP path can contain a known candidate that the router is not known to
+use. Osprey warns when the stored routing-table evidence does not confirm a
+followed next hop. If that uncertainty affects the chosen network exit, its
+domain and the following domains show **inferred** with an explanation. The
+route drawing remains available, but it is not a confirmed forwarding path.
+Reaching an attached network in the model does not prove packet delivery.
+
+For supported IPv6 EIGRP routers, a full route refresh also records which next
+hops the router installed. Osprey uses those neighbors when the previously
+recorded candidate was not installed. Older history and routers that do not
+provide sufficient information keep the uncertainty warning. A failed refresh
+may leave an older observation available; it is not proof of current forwarding.
+
+
 The **LSDB Browser** shows live LSA header fields only where a GRE recorder received them. SNMP can supply the database contents, but Osprey does not display polled header values as live data. BGP-LS does not carry LSA/LSP headers. With partial GRE coverage, the browser shows how many displayed LSAs have headers.
 
 ### Creating the Hierarchy
@@ -77,6 +91,12 @@ GRE tunnels form a real IGP adjacency with your network. Osprey receives the ful
    - **OSPF**: Enter the **Area ID** (e.g., `0.0.0.0` for backbone; you can also use integer notation like `0` which auto-converts to dotted-decimal) and **Area Type** (normal, stub, or NSSA). The recorder uses this type for its OSPF Hello option bits — stub/NSSA neighbors reject Hellos with mismatched options (RFC 2328) — and a recorder added to an existing area inherits that area's type automatically.
    - **IS-IS**: Select the **Level** (Level 1, Level 2, or Level 1/2) from the dropdown.
 6. Click **Create**. The collector-manager detects the new config within 10 seconds, creates the GRE tunnel, and starts adjacency formation.
+
+An IS-IS GRE recorder waits for the initial link-state database exchange before publishing
+topology. An **Up** adjacency alone does not mean that exchange has finished. After a
+restart, partial incoming data does not create a series of apparent removals. If the
+exchange remains incomplete, topology freshness does not advance; check the recorder
+logs for the initial database synchronization completion message.
 
 **Requirements**: The Osprey server needs IP connectivity to the remote router. The collector-manager runs as root (GRE tunnels require `NET_ADMIN` and `NET_RAW` capabilities).
 
@@ -187,8 +207,8 @@ For EIGRP, follow [EIGRP recording](#eigrp-recording) below. The following steps
    - **v3**: Username, auth protocol (MD5/SHA), auth password, privacy protocol (DES/AES), privacy password
 5. Optionally configure:
    - **Poll Interval**: How often to poll (in seconds).
-   - **Crawl ABRs/L1L2**: Follow IGP neighbors to discover additional areas and build the full topology from a single seed device. An OSPF crawl creates a scoped child for each discovered area and then turns the parent into a single-area recorder. For IS-IS, the legacy crawl stays multi-level unless the separate bootstrap lifecycle below is enabled.
-   - **Bootstrap strict per-area recorders** (IS-IS only, shown after enabling multi-level crawl): persistently opts this parent into the controlled handoff described below. The server-side kill switch must also be enabled; selecting this checkbox alone changes nothing.
+   - **Crawl ABRs/L1L2**: Follow IGP neighbors to discover additional areas and build the full topology from a single seed device. An OSPF crawl creates a scoped child for each discovered area and then turns the parent into a single-area recorder. For IS-IS, a new multi-level crawl hands off to strict per-area recorders by default through the bootstrap lifecycle below.
+   - **Bootstrap strict per-area recorders** (IS-IS only, shown after enabling multi-level crawl; checked by default for a new recorder): persistently opts this parent into the controlled handoff described below. Clear it to keep a permanent multi-level crawler. The server-side switch must also be enabled, as it is in the shipped configuration. Editing an existing recorder never checks this option for you.
 6. If creating a new area, enter the area ID. (No area type is asked here — SNMP discovery forms no adjacency, so the area type does not affect it.)
 7. Click **Create**.
 
@@ -204,14 +224,18 @@ IS-IS bootstrap replaces one multi-level SNMP crawler with a separate recorder f
 
 The original recorder is called the **parent**. The Level 1 recorders it creates are its **children**. A **strict** recorder reads only its assigned area or level. GRE and BGP-LS sources remain separate and do not satisfy the bootstrap's requirement for a working SNMP child.
 
-Bootstrap is deliberately default-off and requires both controls:
+Bootstrap requires both controls. For a new multi-level IS-IS recorder both are on by
+default, matching the OSPF crawl:
 
-1. Set `snmp.isis_bootstrap_enabled: true` in `/etc/osprey/osprey.yaml`, then restart
-   `osprey-collector-manager`. This setting is read once at process start and is the global
-   kill switch.
-2. Edit one enabled IS-IS Level 2 SNMP parent, keep **Crawl multi-level** enabled, and check
-   **Bootstrap strict per-area recorders**. Existing recorders without this explicit
-   per-parent opt-in never change behavior during an upgrade.
+1. The global `snmp.isis_bootstrap_enabled` switch in `/etc/osprey/osprey.yaml` is `true`
+   in the shipped configuration. It is read once at process start. Set it to `false` and
+   restart `osprey-collector-manager` to stop all new provisioning and handoffs (kill
+   switch); a missing key also leaves it off.
+2. **Bootstrap strict per-area recorders** on the parent is checked by default when you
+   create a Level 2 SNMP recorder with **Crawl multi-level**, and API clients get the same
+   default unless they send `snmp.bootstrap_recorders: false`. To convert an existing
+   crawler, edit it and check the option. Existing recorders without this opt-in never
+   change behavior during an upgrade.
 
 The parent card shows progress:
 
@@ -279,7 +303,17 @@ To roll back **after** handoff on the same binary:
 
 The manager stops the children within its normal update interval. Keep them if the
 rollback may be temporary, so their configuration and creation history remain available.
-You can re-enable them later.
+The parent keeps its bootstrap opt-in. To keep it broad permanently, also clear its
+bootstrap checkbox; otherwise the next manager start with the switch on begins a new
+generation.
+
+To return to per-area recorders, re-enable the **Auto-created** L1 recorders first, then
+turn the global switch back on and restart `osprey-collector-manager`. The new generation
+adopts the existing recorders without changing them. A disabled auto-created recorder is
+never re-enabled for you: it blocks the handoff until you enable, repair, or delete it. An
+unchanged recorder acknowledges with its next full snapshot, which it publishes at least
+hourly, so this handoff can take up to about an hour. Until then the parent keeps
+publishing every area, and each Level 1 area has two SNMP sources.
 
 Never downgrade to a binary from before strict IS-IS scoping while L1 children are
 enabled. An old L1L2 child can publish Level 2 again and create duplicate ownership. The
@@ -575,8 +609,10 @@ Then add a BMP target:
 1. Expand the BGP protocol instance in the sidebar.
 2. Click the **+** icon and select **Add Target**.
 3. Enter a name, the router's management IP, and select a RIB mode:
-   - `loc_rib` -- Best paths as computed by the router itself (most common)
-   - `adj_rib_in_post` -- All paths received from all peers (post-policy)
+   - `loc_rib` -- Router-selected paths, when the exporter supports Loc-RIB
+   - `adj_rib_in_pre` -- Routes offered before import policy; Osprey infers a selection
+   - `adj_rib_in_post` -- Routes received after import policy; Osprey infers a selection
+   - `adj_rib_out` -- Outgoing advertisements: sessions/statistics only; routes are not stored or selected
    - `none` -- Accept BMP session but skip RIB processing
 4. Click **Create**.
 
@@ -597,7 +633,20 @@ BMP targets can also be managed via the REST API:
 | **Full — per-peer RIB** | Candidate paths as well as best paths and sessions. Needed for historical alternatives and peer-failure analysis. |
 | **Off** | No BGP history for this target. |
 
-RIB mode chooses the incoming route data; history mode chooses what Osprey retains for later analysis.
+The target row and peer counts name the configured view. Outgoing counts are
+labelled **Advertised**, with **routes not stored**; pre-policy input is labelled
+as offered routes with inferred selection. Target ingestion warnings remain
+visible even while the transport is connected.
+
+A view change on an existing target requires a coordinated engine/BMP restart
+and a complete replacement dump. Current sessions cache their admission mode;
+live metadata changes alone do not reconcile the previous in-memory view.
+
+RIB mode must match the view exported by the router. Peer Up never changes it.
+Messages from other views are ignored and the target reports a mismatch while
+remaining connected. `adj_rib_out` counts post-policy outgoing advertisements
+without storing routes; `none` skips Route Monitoring. History mode chooses what
+Osprey retains for later analysis.
 
 **Step 3 -- Verify connectivity:**
 
@@ -629,7 +678,22 @@ BMP targets are managed directly from the sidebar. Create a BGP protocol instanc
 4. Right-click a target for **Show Peers**, **Show Routes**, or **Copy Router IP**.
 5. Hover over its row to edit, enable/disable, or delete the target.
 
-**RIB modes**: `loc_rib` (router's best paths), `adj_rib_in_post` (all received routes post-policy), `none` (peer monitoring only).
+**RIB modes:**
+
+| Mode | What Osprey receives and shows |
+|---|---|
+| `loc_rib` | Routes selected by the reporting router; this does not prove forwarding-plane installation. |
+| `adj_rib_in_pre` | Routes offered by neighbors before import policy; Osprey's selection is inferred. |
+| `adj_rib_in_post` | Received routes after import policy; Osprey's selection is still inferred. |
+| `adj_rib_out` | Outgoing advertisements: sessions, statistics and counts only; no stored routes. |
+| `none` | Peer monitoring only. |
+
+Both Adj-RIB-In modes omit routes that the monitored router originates itself
+through `network`, aggregation or redistribution. Even with no import policy,
+Osprey can therefore select a neighbor while the router prefers its own route.
+`only_path` means one eligible observed candidate, not that the router has no
+other candidate. Use an exporter with Loc-RIB support when you need the router's
+reported BGP selection; changing the target mode alone cannot add missing data.
 
 **Status indicators**: Pending (awaiting connection), Connected (green, active session), Disconnected, Error (red).
 

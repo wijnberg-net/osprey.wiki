@@ -139,9 +139,21 @@ Enable **L2 Discovery** in each network's **Enrichment** panel to collect these 
 
 **Reports > Routing > LSDB Browser**
 
-A raw view of the OSPF link-state database, in 6 tabs: Router (Type 1), Network (Type 2), Summary (Type 3), ASBR (Type 4), External (Type 5), NSSA (Type 7).
+A reconstructed view of the OSPF link-state database, in 6 tabs: Router (Type 1), Network (Type 2), Summary (Type 3), ASBR (Type 4), External (Type 5), NSSA (Type 7).
 
 ![The LSDB Browser on its Router tab: one row per LSA with router ID, hostname, ABR and ASBR flags, link count, age, sequence number and checksum](images/ug-13-lsdb.webp)
+
+The **External** and **NSSA** tabs also retain stored advertisements excluded
+from route calculations. **Routing check** explains an area-type conflict;
+**Area (current)** identifies the area and its current classification, including
+when viewing history. Totally-stub and totally-NSSA classifications are operator
+declarations here. Other classification sources, and missing collector
+attribution, are shown as **Unknown**. **Collector** identifies the last recorded
+reporter, not every source that may have reported the advertisement. No exclusion
+is not proof that a route is usable. Search includes this diagnostic information.
+The existing per-type limit still applies: narrow the selected area scope when
+the browser reports truncation. Advertisements discarded before storage cannot
+be recovered by this view.
 
 The browser is **OSPF-only**. On an IS-IS-only selection the menu entry is disabled with the tooltip "OSPF only — IS-IS uses LSPs, not LSAs"; IS-IS state you would look for here lives elsewhere: overload/attached flags and per-level membership in the Node Detail Panel, adjacencies and timers in the link details. For automation, `GET /api/v1/isis-lsdb` returns raw IS-IS LSP *headers* (sequence number, remaining lifetime, overload/attached bits) — populated only where a GRE IS-IS recorder receives LSPs; it has no browser UI.
 
@@ -188,6 +200,15 @@ Columns: Network, Metric, Advertising Router, Router, First Seen, Last Seen.
 #### External Routes
 
 **Reports > Routing > External Routes**
+
+The exclusion notice counts stored advertisements excluded by the current area
+type across the **whole selected scope**, before search or prefix filtering.
+Those advertisements are not included in the route or group totals. For their
+retained evidence, open **Reports > Routing > LSDB Browser > External** using
+the same scope and time. An unavailable count is not zero. Historical results
+use the current area classification. Isolation-impact details in Dependency
+Analysis similarly disclose the excluded advertisements of isolated devices.
+
 
 Shows stored Type 5/7 external advertisements, grouped by process, prefix,
 metric type and LSA type. Type 5 uses E1/E2; Type 7 uses N1/N2. **Advertisers**
@@ -263,6 +284,23 @@ Fields that require BMP Statistics Reports or full-RIB history show an explicit 
 **Reports > Routing > BGP Routes**
 
 Searches BGP best paths received through BMP. The **Source** column distinguishes the router's Loc-RIB from Osprey's inferred selection. Supports three prefix match modes for flexible route analysis.
+
+**Inferred** selections can omit the router's own locally originated routes,
+including when the received routes are post-policy. A neighbor next hop and an
+`only_path` result therefore do not prove that the router chose that path.
+This missing-candidate limit can also affect BGP-backed path answers and AS-flow
+summaries. Compare the router's own BGP table or a Loc-RIB feed before treating
+such a result as its selected route.
+
+**Local routes not observed** appears beside affected selections and expanded
+candidates, in the path view and in AS-flow. Open its help for the coverage
+explanation. **Selection source unavailable** means that the selection's
+provenance could not be established. Historical views use recorded provenance.
+In path answers, a shorter BGP aggregate excluded by longest match adds no
+selection label; a session-only exit has no BGP selection to qualify.
+These labels qualify the result; they do not establish that a local route exists
+for the destination or change which route Osprey selected.
+
 
 - **Match modes** (selector next to the search field):
   - **Exact**: Returns only the prefix that exactly matches your search (e.g., `10.0.0.0/24` returns only `10.0.0.0/24`).
@@ -368,6 +406,8 @@ Changing AS, layout, ranking, path source, fold threshold, or center resets the 
 | **Fold beyond / Name top N** | Choose how many origins remain individually named; the default is 12. Other origins are grouped under **⬡ other**. Transit ASes remain visible. |
 
 The header states the counting unit. Candidate entries count a prefix separately for each router and peer path, so their totals can exceed best-path totals. **candidates ≡ best** means the feed supplies only best paths.
+
+At the live time, **Best paths** is a forwarding view. An inferred exit is left out when its exact prefix is directly connected on the router that selected it, according to that router's own OSPF stub prefix or EIGRP connected route. The header then shows **N inferred exits omitted: connected locally**; its help lists each router, prefix and exit AS. The received BGP route and its selection stay unchanged, and **All candidates** still shows it. An IS-IS advertisement, another router's advertisement, an address alone, another VRF or a more-specific subnet is not enough. Earlier times keep such exits, because Osprey has no connected-route evidence for that moment; **connected check: live only** says so when inferred selections are present. **Diff** compares recorded selections at both times, so this omission never appears as a change.
 
 In Radial, each branch can have its own amber **other** arc. Click it to inspect the anchor AS, then choose **⌖ AS flow from here** to explore that branch. Use **Back** to return. This remains your observation of those paths, not that AS's own routing view.
 

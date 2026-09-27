@@ -73,9 +73,14 @@ When upgrading Osprey (installing a newer `.deb` package):
 3. Existing configuration in `/etc/osprey/osprey.yaml` and `/etc/osprey/osprey.env` is preserved (these are conffiles).
 4. If a migration fails, the error is printed but the package install continues. Run migrations manually after fixing the issue.
 
-Existing IS-IS crawlers are not converted during an upgrade: both the global
-`snmp.isis_bootstrap_enabled` switch and each parent's **Bootstrap strict per-area
-recorders** opt-in default to off. Before downgrading after a completed IS-IS handoff,
+Existing IS-IS crawlers are not converted during an upgrade: a parent bootstraps only with
+its own **Bootstrap strict per-area recorders** opt-in, which is added by default to new
+multi-level recorders only. The shipped configuration enables the global
+`snmp.isis_bootstrap_enabled` switch. An upgrade replaces an unmodified `osprey.yaml`. For an
+edited file, dpkg asks which version to keep; its default keeps your file and its value. For
+an unattended upgrade, pass `--force-confdef --force-confold` so dpkg takes that default
+without asking. A missing key leaves the switch off. Before
+downgrading after a completed IS-IS handoff,
 follow the rollback procedure in [IS-IS bootstrap to strict per-area recorders](Setting-Up-Topology-Discovery#is-is-bootstrap-to-strict-per-area-recorders).
 
 When upgrading a release that left completed IS-IS bootstrap children read-only, Osprey checks each group before giving it normal management controls. Recorder changes can briefly wait during this conversion. If a request times out, check the result before submitting it again.

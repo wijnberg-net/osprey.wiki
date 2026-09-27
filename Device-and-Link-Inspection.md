@@ -202,6 +202,48 @@ Expanding **Details** turns the overlay into a hop-by-hop table -- per hop the i
 
 ![The Route Path hop table: one row per router with its ingress and egress interfaces, installed route type and metric](images/ug-17-path-details.webp)
 
+#### EIGRP paths to a network
+
+An exact directly connected source network takes precedence over an inferred
+BGP exit, for both IPv4 and IPv6. Osprey retains the connected-network explanation
+even where this view cannot draw a local delivery path. For historical questions,
+if the recorded EIGRP/BGP choices cannot be compared, the answer states that
+uncertainty instead of naming an administrative-distance winner.
+
+
+A BGP route can be known even when Osprey cannot construct a path to its next
+hop. In that case the answer retains the BGP route and shows only the source.
+The path panel labels it **Forward: partial path** and explains that forwarding
+beyond it is not established. For live IPv4 comparisons
+on an EIGRP router, recorded routing-table next hops can support an EIGRP path
+over an inferred BGP candidate. The warning states when this evidence is used;
+it can survive failed polls and is not proof of the current forwarding table.
+Where usable installation evidence is missing, installation remains unconfirmed.
+This retained-RIB comparison is IPv4-only; IPv6 installation remains unconfirmed.
+
+
+When both IPv4 and IPv6 areas are selected, the destination network determines
+which family a prefix question uses; selecting a source address is optional.
+A contradictory address or family selection is rejected. Equivalent IPv6
+spellings are accepted. If the network is already connected to the source and
+this view cannot draw a local path, the explanation states that explicitly.
+
+A live EIGRP prefix result shows **PATH TO NETWORK** when the observed route
+chain reaches the requested connected network. Open **Explain** for its limits:
+this does not establish delivery to a particular address or device. Alternatives
+may have different metrics; an installation warning means Osprey cannot confirm
+that every displayed next hop was installed. Missing or inconsistent route data
+can prevent reconstruction even when the router has a route. Historical prefix
+requests do not yet use this connection.
+
+For a network question with both address families selected, a source outside
+those areas is reported as outside the selection. A source with only the other
+address family is reported as lacking the requested family in that selection.
+Neither message means that the device is missing. For a historical network question, this check uses the source’s area membership at the requested time. If an EIGRP route cannot be
+reconstructed, another protocol's answer is warned only when the missing
+EIGRP information could change which route wins. An unreadable source route
+table is treated as unknown, not as proof that no EIGRP route exists.
+
 #### Equal-Cost Paths (ECMP)
 
 When a direction has more than one equal-cost path, an **equal-cost strip** appears in the overlay for that direction (orange for forward, blue for reverse): a count ("8 equal-cost paths"), an **All** button, and one numbered button per path. **All** — the default — draws every branch at once; clicking a number isolates that single variant on the canvas, and hovering one previews it without committing. The strip is labelled **per-flow hash** as a reminder of what ECMP means on the wire: which member a real flow rides is decided by each router's per-flow hash, so no single drawn branch is "the" path.
@@ -214,9 +256,27 @@ Read the path's explanation before treating a highlighted line as a forwarding r
 
 | Path model | What the result means |
 |---|---|
-| **OSPFv2 hop-by-hop** | Reconstructs each router's route choice toward the destination from the recorded link-state data, when the query meets the model's requirements. |
-| **Shortest-path projection** | Shows a source-rooted SPF path. It does not establish every intermediate router's forwarding choice. Used for IS-IS, OSPFv3, and OSPFv2 queries where hop-by-hop reconstruction is unavailable. |
+| **OSPF hop-by-hop** | Reconstructs each router's route choice toward the destination from the recorded link-state data, when the query meets the model's requirements. |
+| **Shortest-path projection** | Shows a source-rooted SPF path. It does not establish every intermediate router's forwarding choice. Used for IS-IS and OSPF queries where hop-by-hop reconstruction is unavailable. |
 | **EIGRP observed path** | Follows forwarding choices reported by the routers through SNMP. Missing router data can leave the chain incomplete. |
+
+For a live OSPF inter-area prefix with an explicit destination address, Osprey
+can reconstruct each intermediate router's choice when the available data
+passes its consistency checks. The source's route metric and preference stay
+the same. The path ends at a router connected to the destination network;
+a warning makes clear that this does not prove delivery to the address itself.
+Completed equal-cost alternatives are shown within the normal display limits.
+
+When those checks cannot be met, the displayed summary path still ends at the
+router advertising the summary. Its metric describes the source's route;
+a correct metric alone does not establish the onward forwarding path.
+The explanation identifies this fallback as a source projection.
+
+For a live IPv6 path across networks, the final EIGRP section follows the
+selected IPv6 address. It may end at a router connected to the destination
+subnet rather than at the selected device itself. In that case the explanation
+names the last router, and a warning says the final device hop is unverified.
+This is not proof of packet delivery or of every recorded next hop being in use.
 
 **OSPFv2 cost and hop details:**
 
@@ -261,6 +321,8 @@ When no path can be found between two devices, the Route Path panel displays a s
 - **Backbone reachability** — whether both devices can reach the backbone (area 0.0.0.0 or Level 2)
 - **Entry/exit ABR analysis** — which ABRs connect each device's areas to the backbone
 - **Area membership mismatches** — when devices exist in completely separate areas with no inter-area path
+
+When you ask for a host address, or add a destination address, and no route carries that prefix exactly, Osprey follows the router's longest match: it shows the path for the most specific route it knows that contains the address, marks it **longest match** next to the prefix and explains this in the first **Explain** step. A router with a more specific route that Osprey does not observe would forward differently. For EIGRP sources Osprey keeps answering the exact network only. If you ask for a network without an address that no route carries exactly, but a less specific route contains it, the explanation says **No exact prefix route** and names that covering network instead of claiming that no route exists.
 
 When the selected scope spans multiple protocol instances (e.g. two tenants' OSPF processes, or OSPFv2 and OSPFv3 side by side), the diagnosis counts each instance's backbone separately and tags ABRs with their instance — several healthy, unrelated backbones are never summed into one "disconnected" count.
 
@@ -311,6 +373,25 @@ When forward and reverse costs are equal, the panel shows whether the routes are
 #### Endpoint Address Selection
 
 Each endpoint (source and destination) in the Route Path panel has a chevron button. Click it to expand an interface address picker showing the device's interfaces grouped into **Loopback** and **Transit / P2P** sections. Select a specific interface IP to compute the path to/from that address, or choose **Any (device)** to use the device itself. When a source address is IPv4, the destination picker filters out IPv6 addresses (and vice versa).
+
+For a live OSPFv2 IPv4 route to a prefix, Osprey can calculate the cost through
+the network containing the forwarding address. The explanation includes the
+cost of reaching that network, rather than just the router advertising the
+external route. This can change which advertisement is preferred.
+
+Read the warning beside the result: these calculations use retained topology
+data. A withdrawn network can remain in the model until existing updates and
+cleanup take effect. A matching network does not verify current forwarding.
+When no usable covering network is available, Osprey keeps the existing route
+assumption and warns about the uncertainty. This correction does not remove
+such advertisements. A competing advertisement can also make the route choice
+uncertain, even when the displayed winner has no forwarding address.
+
+Historical requests keep their existing calculation and can differ from live
+answers. The routing-table and hop-chain views are not changed by this prefix
+cost correction. BGP-LS observations without forwarding-address evidence still
+warn when the model assumes a zero forwarding address. Other observations in
+the same area can supply an explicit address; those retain their evidence.
 
 #### Route Explanation
 

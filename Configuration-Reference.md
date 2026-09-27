@@ -56,7 +56,7 @@ topology:
 snmp:
   discovery_interval_seconds: 21600  # Startup fallback only; overridden by per-network discovery_interval_hours (default 6h)
   stats_retention_days: 30         # Days to keep interface stats
-  isis_bootstrap_enabled: false    # Global kill switch; opted-in IS-IS parent also required
+  isis_bootstrap_enabled: true     # IS-IS per-area bootstrap; false = kill switch (restart collector-manager); opted-in parent also required
 
 bmp:
   listen_address: "0.0.0.0:11019"    # Debian package default; accepts router connections
