@@ -292,6 +292,8 @@ This is not proof of packet delivery or of every recorded next hop being in use.
 
 In networks running both OSPF and IS-IS, the Route Path panel includes a protocol toggle (`[OSPF] [IS-IS]`). The toggle auto-detects which protocols the source device participates in and disables unavailable options (grayed out with a tooltip explaining why). When you change the source device, the toggle automatically switches to a protocol the device supports. Path computation uses only areas belonging to the selected protocol.
 
+OSPFv2 carries IPv4 only. OSPFv3 carries IPv6 in its default instance and IPv4 in an RFC 5838 IPv4 address-family instance. When you pick an address whose family the selected protocol cannot carry, the toggle switches: an IPv6 address under OSPFv2 switches to OSPFv3, and an IPv4 address under OSPFv3 switches to OSPFv2 unless the source device runs an OSPFv3 IPv4 instance. With OSPFv3 selected, the path follows the instance of the picked address's family. Without an address it follows the IPv6 instance, or the IPv4 instance when the two devices share no IPv6 one. If you choose OSPFv3 in the toggle and the selection holds no OSPFv3 instance of the requested family, the panel says so instead of answering in the other family.
+
 #### IS-IS Address Family Selector
 
 When the selected protocol is IS-IS, the Route Path panel replaces the protocol toggle with an address family selector: **[CLNS] [IPv4] [IPv6]**. The buttons are dynamic -- each is visible only if the IS-IS instance advertises that protocol capability (TLV 129), and enabled only if actual route data exists in the database for that AF.

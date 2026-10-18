@@ -88,6 +88,7 @@ Local accounts are authenticated locally and are not retried against LDAP. Direc
 
 - Roles of SSO users are re-evaluated at **every** sign-in — the IdP is the source of truth. Manually changing an SSO user's role in User Management is disabled for that reason; adjust the group mapping instead.
 - Entra ID omits the groups claim beyond 200 groups ("groups overage"). Prefer app roles, or enable **Fetch groups via userinfo** on the provider.
+- Osprey refuses a SAML response whose signed part holds more than 1000 XML elements — a fixed limit of the signature library. Every attribute value counts as an element, so a user in many hundreds of groups exceeds it; the API log then records `saml assertion rejected` with `traversal limit reached`. Have the IdP send only the groups your role mapping uses.
 - **Local-login policy** (**Admin > System Settings > Authentication**): `enabled` (default), `admins_only` (password form collapses behind a link), or `disabled` (form hidden; administrators can still reach it via `/?local=1`). Administrators can **always** sign in with a password — a dead IdP never locks everyone out.
 - Linking an SSO identity to an existing local account by email is **off** by default (email reuse at an IdP is an account-takeover vector). When off, such sign-ins fail with "an account with this email already exists".
 - Disabling or deleting a provider revokes all sessions of its users immediately; remaining access ends within the access-token lifetime (15 minutes by default).
@@ -206,7 +207,7 @@ locally changed distances can produce different route choices, especially during
 a protocol migration. Per-device distance overrides are not available.
 
 - **OSPFv2**: Administrative distance for OSPFv2 routes (range 1--255, default: 110). Applies to all OSPFv2 route types (intra-area, inter-area, external). Internal preference within OSPF (intra > inter > external) is handled by OSPF metric comparison, not AD.
-- **OSPFv3**: Administrative distance for OSPFv3 (IPv6) routes (range 1--255, default: 110). Separate from OSPFv2 to allow independent tuning in dual-stack environments.
+- **OSPFv3**: Administrative distance for OSPFv3 routes, in both the IPv6 instance and an RFC 5838 IPv4 instance (range 1--255, default: 110). Separate from OSPFv2 to allow independent tuning in dual-stack environments.
 - **IS-IS**: Administrative distance for IS-IS routes (range 1--255, default: 115). Applies to both Level-1 and Level-2 routes.
 - **EIGRP (internal)**: Administrative distance for internal EIGRP routes (range 1--255, default: 90).
 - **EIGRP (external)**: Administrative distance for redistributed EIGRP routes (range 1--255, default: 170).

@@ -152,6 +152,29 @@ interface Tunnel100
 
 For this example, enter IPv6 **GRE Remote** and **GRE Local** addresses in Osprey and use **MTU** = `1448`. Keep the same inner tunnel addresses and Router ID as above. The smaller MTU accounts for the IPv6 outer header and Linux's encapsulation-limit option.
 
+Example (Cisco IOS, **OSPFv3 IPv4 address family**, RFC 5838):
+
+```
+router ospfv3 2
+ address-family ipv4 unicast
+ exit-address-family
+!
+interface Tunnel101
+ ip address 10.254.0.6 255.255.255.252
+ ipv6 enable
+ ipv6 address fe80::2 link-local
+ ipv6 mtu 1476
+ ospfv3 2 ipv4 area 0
+ ospfv3 2 ipv4 cost 1000
+ tunnel source <router-wan-ip>
+ tunnel destination <osprey-server-ip>
+ tunnel mode gre ip
+```
+
+Create the protocol instance as **OSPFv3** with address family **IPv4**. The recorder then joins the IPv4 unicast instance with Instance ID 64, the value Cisco IOS uses for `address-family ipv4 unicast`. OSPFv3 still runs over IPv6 link-local addresses, so enter the same inner tunnel addresses and MTU as in the OSPFv3 over IPv4 GRE example, with a Router ID of its own, such as `10.254.0.5`. The tunnel's IPv4 address (any unused subnet) is what the router advertises for this link in the IPv4 instance; Osprey does not use it. Two GRE tunnels cannot share the same pair of outer addresses: if the router already has an IPv4 GRE recorder toward Osprey, use another router address, such as a loopback, as the tunnel source and **GRE Remote**.
+
+SNMP discovery reads OSPFv3 through the OSPFv3 MIB. On Cisco IOS 15.4 that MIB lists only the default IPv6 instance, so record an IPv4 address-family instance with a GRE recorder. An SNMP recorder set to the IPv4 address family stays in **discovering** and logs that it cannot read the instance (visible under **Logs**); it publishes nothing rather than show the IPv6 topology under the IPv4 instance.
+
 A router can host an OSPFv2 recorder over IPv4 GRE and an OSPFv3 recorder over IPv6 GRE without an endpoint collision. OSPFv2 and IS-IS recorders use IPv4 GRE.
 
 Example (Cisco IOS, **IS-IS over IPv4 GRE**, Ethernet MTU **1500**):
