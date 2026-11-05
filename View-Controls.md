@@ -2,7 +2,7 @@
 
 All view settings are accessed from the **View** menu in the menu bar.
 
-![The View menu open, listing Node Labels, Link Labels, Color, Theme, Icons, Filters, Size, and the Grid, Area Boundaries, Area Cloud Overview, L2 Devices, Sidebar and Activity toggles](images/ug-09-view-menu.webp)
+![The View menu open, listing Renderer, Node Labels, Link Labels, Color, Theme, Icons, Filters, Size, and the Grid, Area Boundaries, Area Cloud Overview, L2 Devices, Sidebar and Activity toggles](images/ug-09-view-menu.webp)
 
 ### Renderer preference
 

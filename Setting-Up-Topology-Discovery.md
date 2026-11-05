@@ -677,6 +677,7 @@ The target's status indicator in the sidebar changes:
 
 - **Pending** (grey) -- Waiting for the router to connect
 - **Connected** (green) -- BMP session established, receiving data
+- **Disconnected** -- No session right now: the router closed it, or Osprey's BMP service restarted and the router has not reconnected yet. This also holds after an unclean stop of the service: the next start records the outage as a monitoring gap from the last moment Osprey saw the session open. Routers reconnect on their own retry schedule, which can take minutes
 - **Error** (red) -- Connection failed (check router config, firewall, port 11019)
 
 Once connected, BGP peers appear within seconds and routes populate as Route Monitoring messages arrive. An End-of-RIB marker is available only for source/RIB-mode combinations that define and export one; do not treat its absence as proof that no routes were received. Right-click a BMP target in the sidebar to view its peers or routes directly.

@@ -167,12 +167,12 @@ Network → Autonomous System → Routing Domain → Protocol Instance → Area 
 ```
 
 - **Network**: Top-level organizational boundary (e.g., "Production", "Lab").
-- **Autonomous System**: BGP AS number (auto-created, hidden in the UI).
+- **Autonomous System**: BGP AS number (auto-created; not a level of its own in the sidebar).
 - **Routing Domain**: Global routing table, VRF, or L3VPN (a "default" domain is auto-created with each network).
-- **Protocol Instance**: A routing process. For OSPF: `router ospf 1` (shown as "OSPF 1" or "OSPFv3 1 (v6)"). For IS-IS: `router isis CORE` (shown as "IS-IS CORE"). Supports OSPFv2, OSPFv3 (with IPv6 or IPv4 address family), IS-IS (ISO 10589), EIGRP, and BGP.
+- **Protocol Instance**: A routing process. For OSPF: `router ospf 1` (shown as "OSPF 1" or "OSPFv3 1"; an OSPFv3 instance carrying IPv4 adds "(v4)"). For IS-IS: `router isis CORE` (shown as "IS-IS CORE"). Supports OSPFv2, OSPFv3 (with IPv6 or IPv4 address family), IS-IS (ISO 10589), EIGRP, and BGP.
 - **Area**: An OSPF area (e.g., `0.0.0.0` for the backbone) or an IS-IS level (Level 1 or Level 2).
 
-In practice, the Autonomous System and default Routing Domain are created automatically when you add a network. The sidebar hides the AS level entirely, so the typical workflow is:
+In practice, the Autonomous System and default Routing Domain are created automatically when you add a network. The sidebar has no AS level of its own (a network that carries BGP shows its AS number beside its name), so the typical workflow is:
 
 1. **Create a Network** (e.g., "Production") -- this auto-creates a default AS (65000) and a default Routing Domain ("default", type global) behind the scenes.
 2. **Add a Protocol Instance** under the network (e.g., OSPF process 1 or IS-IS instance "CORE").
@@ -180,7 +180,7 @@ In practice, the Autonomous System and default Routing Domain are created automa
 
 The sidebar shows the result: a network, the protocol instances underneath it, and each instance's areas with a badge per discovery method.
 
-![Hierarchy sidebar: a network containing an OSPF and an OSPFv3 instance, each listing its areas with GRE and SNMP badges](images/ug-02-hierarchy.webp)
+![Hierarchy sidebar: a network with its AS number and a BGP group of BMP sources, then an OSPF instance listing its areas with GRE and SNMP badges, and an OSPFv3 instance below it](images/ug-02-hierarchy.webp)
 
 You only need to create additional Routing Domains manually if you have VRFs or L3VPNs. Use the **+ icon** on a network and select "Add Routing Domain" for this.
 
