@@ -19,10 +19,10 @@ Create additional alert rules under **Admin > Monitoring > Alert Rules**. The Al
 Admins and engineers can open **Admin > Monitoring > Alert Rules** and create a rule from a template or from scratch.
 
 1. Give it a descriptive name, such as “Core link removed”, and choose a severity.
-2. Select the event to watch. For this example, use `link_removed`; `link_*` also matches other link changes and will be noisier. Traffic and interface-error templates provide the relevant threshold fields.
+2. Select the event to watch. For this example, use `link_removed`; `link_*` also matches other link changes and will be noisier. A wildcard rule raises a separate alert for each kind of event on a device or link — a cost change and a link going down are two alerts, and the summary names the event, for example `[link_cost_changed]` — so an open alert of one kind never holds back another. Traffic and interface-error templates provide the relevant threshold fields.
 3. Choose the network and, if needed, a narrower scope. Check the **Watching** summary before saving.
-4. Set a **Cooldown**, the minimum time between repeated alerts for the same entity. **Custom** accepts seconds. This limits repetition; it is not a delay before the first alert.
-5. Select notification channels and, for each, whether to notify on firing, resolution, or both. Save the rule and check that it is enabled.
+4. Set a **Cooldown**, the minimum time between repeated alerts for the same entity and event — under a wildcard rule each kind of event has its own. **Custom** accepts seconds. This limits repetition; it is not a delay before the first alert. A repeated failure inside the cooldown is not lost when Osprey can see it end — a link or adjacency going down, a device disappearing, or a BGP prefix with several origins: if a link goes down, recovers and goes down again within the cooldown, the second failure alerts as soon as the cooldown ends, unless the link has recovered again by then. Other repeats inside the cooldown are skipped, including failures Osprey has no recovery signal for (such as a pseudowire or MPLS tunnel going down).
+5. Select notification channels and, for each, whether to notify on firing, resolution, or both. A channel set to **Firing** receives no all-clear and one set to **Resolved** no new alerts. Traffic and interface-error rules notify the same way. Save the rule and check that it is enabled.
 
 A channel's **Test** button checks delivery, not whether your rule matches an event. If an expected alert is missing, check its event type, scope, threshold, cooldown, maintenance windows, and [ignored alerts](#managing-alerts).
 
@@ -39,7 +39,7 @@ The dropdown closes when you click outside it or press Escape.
 
 #### Managing Alerts
 
-**Alerts > Active Alerts**: Opens the Activity Tray on the Alerts tab, filtered to currently firing alerts (severity badges, acknowledge/resolve actions). If the tray is already open, it switches to this view.
+**Alerts > Active Alerts**: Opens the Activity Tray on the Alerts tab, filtered to currently firing alerts (severity badges, acknowledge/resolve actions). If the tray is already open, it switches to this view. Every active alert is listed, however long ago it fired and however many alerts were resolved since; above 1,000 active alerts the list says how many it is showing.
 
 **Alerts > Alert History**: Opens the Activity Tray on the Alerts tab with the filter set to All, for browsing current and past alerts.
 
@@ -47,20 +47,24 @@ The dropdown closes when you click outside it or press Escape.
 |---|---|
 | **Ack** | Records that someone is handling the alert. It does not fix or resolve the condition. |
 | **Resolve** | Closes this alert instance. A later matching event can raise another alert. |
-| **Ignore** | Closes the alert and permanently suppresses this rule for this particular entity. Use it only when you also want to stop future matching alerts. |
+| **Ignore** | Closes the alert and permanently suppresses this rule for this particular entity — under a wildcard rule, for every kind of event it matches there, so the rule's other open alerts on that entity close too. Use it only when you also want to stop future matching alerts. |
 | **Delete** | Removes the alert record; it does not suppress the rule. Requires an admin or engineer. |
 | **Clear all** | Deletes all alert records, not just the rows in your current filter. Requires an admin or engineer. |
 
-All roles can acknowledge, resolve, and ignore alerts. A link's alerts can appear together across areas or address families. Group actions apply to the group's alerts; **Ignore** suppresses the rule-and-entity combinations represented in that group, not every possible future rule for the link.
+All roles can acknowledge, resolve, and ignore alerts. A link's alerts can appear together across areas or address families. Group actions apply to the group's alerts; **Ignore** suppresses the rule-and-entity combinations represented in that group, not every possible future rule for the link. A group never spans networks: two networks that reuse the same router IDs, or that both see the same BGP prefix, keep separate groups, so a group action in one never resolves or suppresses alerts in the other.
+
+**Alerts that resolve themselves:** a down alert closes when the entity recovers — a link comes back up, a removed device reappears, or a BGP prefix is offered with one origin again — and a link's down alert also closes when the link is removed from the topology. Some recoveries leave no event, so Osprey also checks every five minutes: a removed device that is seen alive again, a down link that no longer exists, and a multiple-origins alert whose prefix your network's recorded paths now show with one origin (for example after the alert outlived a restart of Osprey) all close. This holds for wildcard rules such as `device_*` too. Change alerts (a cost, flag or designated-router change), "link removed" alerts and failures Osprey has no recovery signal for (a pseudowire or MPLS tunnel down) stay until you resolve them.
 
 **Undo Ignore:** ask an admin or engineer to open **Admin > Monitoring > Alert Rules > Ignored Alerts** and remove the suppression. The next matching event can then raise an alert again. Resolving an alert or deleting its record does not undo an existing suppression.
 
 **Admin > Monitoring > Notification Channels** (admin or engineer): Configure where alerts are sent:
 
-- **Webhook**: POST JSON to any URL (custom headers supported)
-- **Email**: SMTP delivery (STARTTLS auto-negotiation, implicit TLS on port 465, optional authentication)
+- **Webhook**: POST JSON to any URL. Custom headers are entered as a JSON object, for example `{"Authorization": "Bearer <token>"}`; the form refuses text that is not valid JSON. After saving, header values are shown as `***` — keep `***` to leave a value unchanged, or replace it with a new one. A channel saved by an older version may have headers that are not valid JSON; those are shown as a single `***` with a warning, are not sent, and stay as they are unless you enter a JSON object. Two header names that differ only in case, such as `Authorization` and `authorization`, are one HTTP header, so the form refuses them; keep one.
+- **Email**: SMTP delivery (STARTTLS, implicit TLS on port 465, optional authentication). With **Use TLS** checked (the default), a relay that does not offer STARTTLS is refused instead of receiving the alert in cleartext — use port 465 for implicit TLS, or clear **Use TLS** for an internal relay that only speaks plaintext. A relay that accepts the connection but stops responding fails the delivery after 60 seconds instead of holding it indefinitely.
 - **Slack**: Incoming webhook with formatted messages (severity emoji, rule name, summary)
 - **Microsoft Teams**: Incoming webhook with MessageCard format (color-coded severity)
+
+Stored secrets — a Slack or Teams webhook URL, an SMTP password, custom header values — are hidden as `***` when you edit a channel. Editing other fields, such as the name, keeps them unchanged. They are encrypted in the database when an encryption key is configured; the Debian installer generates one.
 - **In-App**: Delivered via the activity tray (no external configuration needed)
 
 Each channel has a **Test** button that sends a real test notification to verify delivery. If delivery fails, the specific error is displayed (e.g., SMTP connection refused, HTTP 404).
@@ -119,4 +123,4 @@ Schedule maintenance periods to suppress alerts:
 3. Choose the scope: global, specific network, routing domain, protocol instance, area, or device.
 4. Add a description.
 
-During an active maintenance window, matching alerts are suppressed. The window appears with status indicators: scheduled, active, or expired.
+During an active maintenance window, matching alerts are suppressed. A device window also suppresses alerts on that device's links, whichever end is in maintenance. The window appears with status indicators: scheduled, active, or expired.

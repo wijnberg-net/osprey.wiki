@@ -35,7 +35,7 @@ Heartbeat-based services (Engine, Collector Manager, SNMP Poller) show three sta
 
 ### Active Alerts
 
-Displays severity badges (critical, warning, info) and lists the top 5 firing alerts with colored severity dots. If there are no active alerts, the card shows "No active alerts."
+Displays severity badges (critical, warning, info) for the active alerts — firing or acknowledged, never resolved ones — and lists the top 5 with colored severity dots. If there are no active alerts, the card shows "No active alerts."
 
 ### Recent Events
 

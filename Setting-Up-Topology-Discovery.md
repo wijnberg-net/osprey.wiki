@@ -414,7 +414,7 @@ Check the stated cause before reconnecting. Recovery needs a fresh session and a
 
 BGP-LS recorder rows are read-only and appear as **BGP-LS ·** followed by the target or peer name. Change settings on the source itself. Deleting the source removes its projection and recorder row.
 
-BGP-LS devices count toward the license node limit. A large export can exceed the 32-node evaluation allowance, which has no grace period and refuses the excess at discovery; see [License](Administration#license-section) for admission behavior.
+BGP-LS devices count toward the license node limit. A large export can exceed the 64-node evaluation allowance, which has no grace period and refuses the excess at discovery; see [License](Administration#license-section) for admission behavior.
 
 ### Collector Status
 

@@ -47,7 +47,7 @@ encryption_key: ${OSPREY_ENCRYPTION_KEY:-}
 
 # License file (Ed25519-signed). Upload via Admin UI or place a newly issued
 # key here; Osprey promotes it atomically after comparing the durable DB key.
-# If missing/empty, the evaluation allowance is 32 nodes; see License.
+# If missing/empty, the evaluation allowance is 64 nodes; see License.
 license_file: /etc/osprey/license.key
 
 topology:
