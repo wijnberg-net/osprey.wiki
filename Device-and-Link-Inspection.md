@@ -288,6 +288,8 @@ This is not proof of packet delivery or of every recorded next hop being in use.
 
 **In Simulation**, link-state paths use shortest-path projections for both the baseline and changed topology, so the comparison uses the same model. EIGRP can retain a recorded primary or installed ECMP branch after a simulated failure. If no installed branch survives, or a change could attract an unrecorded route, the affected segment is **unknown**. Osprey does not simulate a new DUAL computation.
 
+The path panel says how much of the scenario its path rests on. **Path with part of the scenario** means that some changes could not be applied to the path computation; they are listed with the reason. **Path without the scenario** means that none could be applied, for example a scenario that holds only BGP peer failures, or only a cost change in an EIGRP area: the panel then shows the ordinary path and says why. While a path is recomputed after a change to the scenario, the panel states that the path shown is the previous result.
+
 #### Protocol Toggle (Multi-Protocol Networks)
 
 In networks running both OSPF and IS-IS, the Route Path panel includes a protocol toggle (`[OSPF] [IS-IS]`). The toggle auto-detects which protocols the source device participates in and disables unavailable options (grayed out with a tooltip explaining why). When you change the source device, the toggle automatically switches to a protocol the device supports. Path computation uses only areas belonging to the selected protocol.

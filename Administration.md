@@ -33,9 +33,10 @@ View currently logged-in users:
 Create API keys for headless or automated access:
 
 1. Click **Create API Key**.
-2. Set a name, role (admin/engineer/operator), and optional expiration. Leave **Read-only access** checked for inventory, alerts, events and the supported observation reports. Uncheck it only when the integration needs the role's broader permissions.
-3. The raw key is shown **once** -- copy it immediately.
-4. Use the key via HTTP header: `X-API-Key: osprey_<key>`
+2. Set a name, role (admin/engineer/operator), and optional expiration. Leave **Read-only access** checked for inventory and search, BGP peers and routes, route lists, MPLS and EVPN services, alerts, events and the supported observation reports. Uncheck it only when the integration needs the role's broader permissions.
+3. To give the key only some networks, check **Limit to networks** and choose them (read-only keys without the analysis grant). The key then observes only those networks; reads that cannot be confined to them, such as search, alerts and incidents, are refused. Deleting a network removes it from the key; a key never gains a network. The key is shown only when the server confirms the restrictions you chose; if it does not, Osprey deletes the key again and tells you (or names the key to delete, if that fails).
+4. The raw key is shown **once** -- copy it immediately.
+5. Use the key via HTTP header: `X-API-Key: osprey_<key>`
 
 API keys bypass JWT authentication and are ideal for scripts, monitoring integrations, and CI/CD pipelines.
 
@@ -45,6 +46,35 @@ alone is not read-only: it can also change layouts and handle or ignore alerts.
 Use a separate key per integration and revoke it when no longer needed. When
 connecting to an older release, verify that it supports the read-only restriction;
 an older server can ignore an unknown creation field.
+
+The set of reads a read-only key may use grows with reviewed additions, and an
+addition reaches every read-only key, the ones you issued earlier included. Each
+addition is listed in the release notes. Unless it is limited to networks
+(step 3 above), a read-only key reads every network of the installation. It can read the BGP peers
+of each router with their AS numbers and addresses, the best paths with their
+prefixes, next hops, AS paths and communities, and the neighbor table of a
+device. That shows who a network peers with and which prefixes it carries.
+Revoke a read-only key whose holder should not see that. It can also search
+devices and interfaces by name or address across all networks, and read which
+recorded times exist for an area and which areas had stopped reporting at such
+a time. And it can read the services a network carries: MPLS-TE tunnels, the
+VRFs of each PE with their names, descriptions and route targets, pseudowires
+and EVPN instances, and the prefixes the routers advertise between areas and
+from outside the routing domain. VRF names and descriptions often name a
+customer.
+
+From Osprey 1.5.0 the form also shows **Analysis grant** under
+**Read-only access**. It is unchecked by default and belongs to a read-only key:
+unchecking **Read-only access** clears it. With the grant a read-only key can
+also run analyses, which read the network and change nothing but take compute
+time: paths and computed routing tables, the SPF tree and local repair, the
+topology comparison, the diagnostics, the dependency report and the failure
+simulations. A simulation takes its scenario in the request and stores
+nothing; saving a scenario and exporting stay refused. The key's role still
+applies: the failure assessment needs the engineer or admin role. Keys that exist do not gain the grant; create
+a new key for an integration that needs it. The list shows *Read-only, with
+analysis* for a key that holds it. An installation that does not offer the grant
+shows no such checkbox.
 
 Read-only keys require Osprey 1.4.3 or later. To inspect refused operations,
 open **Admin > Audit Log**, select entity type **API key** and action

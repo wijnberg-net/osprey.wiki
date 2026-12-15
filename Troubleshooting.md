@@ -10,6 +10,7 @@ Start with the panel's selection, mode, and data status. Then check the relevant
 | No L2 neighbors appear | Check the [network's L2 configuration](Setting-Up-Topology-Discovery#per-network-l2-configuration), credentials, polling status, and whether the devices expose LLDP/CDP observations. |
 | An MPLS or EVPN report is absent | Follow [Report Missing or Disabled](#report-missing-or-disabled) and the linked discovery requirements. |
 | Backup or restore fails | Preserve the error and check [Backup & Restore](Administration#backup--restore), especially available disk space and encryption-key requirements, before retrying. |
+| An analysis says "Analysis capacity is in use", or that it ran past its deadline | Paths, routing tables, SPF trees, local repair, simulations and the dependency and single-point-of-failure reports share a limited number of analysis slots. Part of them is kept for signed-in users, so API integrations cannot take them all. Osprey retries a short wait once by itself; otherwise try again after the time the message gives. An analysis that runs past its deadline (two minutes by default) is stopped; a smaller scope finishes sooner. An administrator sets both under `api.analysis` in the server configuration. |
 
 ### Report Missing or Disabled
 

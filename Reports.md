@@ -277,7 +277,7 @@ Fields that require BMP Statistics Reports or full-RIB history show an explicit 
 - **Search**: Free-text filter across all columns.
 - **Pagination**: Server-side, with configurable page size.
 - **CSV export**: Download filtered data as `bgp-peers.csv`.
-- **What-if**: the ⋯ menu on a peer row estimates the effect of a peer failure — how many prefixes currently ride this peer, how many would become unreachable, and how many peers survive. Deeper multi-mutation scenarios live in the Simulation panel.
+- **What-if**: the ⋯ menu on a peer row estimates the effect of a peer failure — how many best paths are lost and on how many routers, how many of them would leave a prefix unreachable, and how many peers survive. The count covers every router of the AS that loses its best path, not only the router of the session: a router that held the path as an iBGP copy loses it too, and an iBGP session fails at both of its routers (the What-if names the router at the other end). When more than one router is affected it lists what each loses, and it names the sessions that still hold a path for prefixes shown as unreachable. Below the counts it says what they rest on, in the same sentences as the BGP card of a simulation ([Simulation Impact Tab](Tools#simulation-impact-tab)): prefixes that move to a path of another router, prefixes shown as unreachable that have a path elsewhere, sessions without routing-table visibility, and prefixes the router originates itself. For a session known through SNMP only it gives the reason instead of counts. As of a selected time, a session that was recorded without its session ID stays listed, but its What-if is unavailable — a peer failure names a session by that ID — and its tooltip says so. Closing the What-if or the report, opening another peer's What-if, or changing the scope or time cancels the computation. Deeper multi-mutation scenarios live in the Simulation panel.
 
 #### BGP Routes
 
@@ -320,7 +320,7 @@ for the destination or change which route Osprey selected.
 | ECMP | Equal-cost multipath count -- the number of next-hops that tied across all 6 best-path comparison steps |
 | Updated | Timestamp of last best-path change |
 
-- **Pagination**: Server-side with offset capped at 100,000 to prevent slow queries on large RIBs. Use prefix/AS filters to narrow results.
+- **Pagination**: Server-side, 100 routes a page. The server reads no deeper than 100,000 routes, to prevent slow queries on large RIBs, so the report pages as far as route 100,100; when more routes match, its last page says so. Narrow the prefix, community or address-family filter to see them.
 - **CSV export**: Download filtered data as `bgp-routes.csv`.
 
 > **ECMP**: A count above 1 means multiple next hops tie under Osprey's BGP comparison rules. It does not confirm that the router installed every tied path or that traffic is evenly balanced. Check the source and the router's multipath policy.
@@ -628,7 +628,7 @@ Use this report to estimate how a peer, device, link group, or pair of devices a
 | Tab | What it shows |
 |---|---|
 | **Peer AS** | Prefixes and unique IPv4 address space reached through each peer AS, plus the share with no offered alternative. Overlapping address space counts once. Requires BMP data. |
-| **Critical Pairs** | Device pairs whose simultaneous failure would partition the topology. Expand a pair to inspect the affected devices and links. |
+| **Critical Pairs** | Link pairs whose simultaneous failure would partition the topology. Expand a pair to inspect the affected devices and links. On a large topology the tab lists the 1000 pairs of most impact, the largest isolated side first, and says how many were found; the count on the tab is the number found. |
 | **SRLG / Devices** | The estimated effect of failing a shared risk link group or individual device. Filter by groups, devices, or both. |
 
 Expand a row for its affected prefixes, alternatives, or disconnected segments.
@@ -653,7 +653,7 @@ The **Sessions** block includes recorded sessions that are currently down. It sh
 Identifies network reliability risks using graph theory, displayed in 2 tabs:
 
 - **Articulation Points**: Devices whose failure would partition the network. Shows how many disconnected segments would result.
-- **Bridge Links**: Links whose failure would partition the network.
+- **Bridge Links**: Links whose failure would partition the network. Two active links between the same pair of devices back each other up, so neither is listed.
 
 ![The Single Points of Failure report: how many devices and links were analysed, then the articulation points with the number of components each would leave behind](images/ug-15-spof.webp)
 
@@ -730,14 +730,15 @@ The MTU value also appears in the **Link Detail Panel** OSPF Configuration secti
 
 **Reports > Diagnostics > Best Practices**
 
-OSPF-only. Audits the topology for compliance with OSPF design best practices. Findings are grouped into categories:
+OSPF-only. Audits the OSPF areas of the selection for compliance with OSPF design best practices. Findings are grouped into categories:
 
-- **Backbone Design**: Checks for non-contiguous backbone (area 0), ABRs not connected to area 0, etc.
-- **Stub Compliance**: Verifies stub and NSSA area configurations.
-- **Router ID**: Detects non-loopback router IDs and duplicate router IDs.
-- **Passive Interfaces**: Flags stub networks on non-passive interfaces.
+- **Backbone Design**: An area other than 0.0.0.0 with no ABR that is also in area 0.0.0.0 of the same instance: its devices are isolated from the backbone.
+- **Stub Compliance**: ASBRs in stub or totally stubby areas, which forbid Type-5 LSAs. NSSA areas are not flagged.
+- **Passive Interfaces**: Interfaces with an address and no OSPF neighbor, other than loopback, stub and virtual interfaces, that could be passive.
 
-Each finding has a severity level (critical, warning, info) and lists the affected devices. Click any device to highlight it on the canvas. CSV export filename: `best-practices.csv`.
+Each finding has a severity level (critical, warning, info) and lists the affected devices. Click any finding to highlight its devices on the canvas. CSV export filename: `best-practices-report.csv`.
+
+The summary counts the devices and areas checked. Areas of another protocol in the selection, such as IS-IS or EIGRP, are not checked and are counted as not applicable. When no area was checked, the panel says why (no area, only other protocols, or only OSPF areas without devices) instead of reporting that all checks passed; beside a clean result it names the OSPF areas without devices that were not checked. Duplicate router IDs are not checked here: Osprey records one device per router ID, so two routers with one ID appear as one device.
 
 > **Note**: IS-IS best practices checks are not yet available. When only IS-IS areas are selected, this report is disabled.
 
@@ -763,5 +764,7 @@ Compare topology at two points in time:
 3. Results show in 3 tabs: **Devices**, **Links**, **Stub Networks**.
 4. Each entry shows whether it was added (green), removed (red), or changed (amber) with summary badges per tab.
 5. Click any entry to highlight it on the canvas.
+
+When a side has no recorded topology at its time, the dialog says **The comparison was not made** and names that side, instead of **No changes detected**. When a side left areas out, an empty result reads **No changes detected in the areas that were compared**.
 
 CSV export filename: `topology-diff.csv`. Useful for change review, maintenance window validation, and troubleshooting.

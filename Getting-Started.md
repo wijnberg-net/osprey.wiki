@@ -269,7 +269,7 @@ Administrators and engineers can manage maintenance windows. Simulation itself e
 1. Select the affected areas and confirm that the devices, links, and traffic samples are current.
 2. Open **Tools > Simulation** and check the protocol instance selector.
 3. Add the planned link, node, or peer failures. For a shared failure such as several circuits in one duct, use an [SRLG](Tools#simulation-mutations-tab) containing those links.
-4. Inspect [Impact](Tools#simulation-impact-tab) for isolated devices and estimated utilization. Read the traffic estimate's available data and limitations.
+4. Inspect [Impact](Tools#simulation-impact-tab) for isolated devices and estimated utilization. Read the traffic estimate's available data and limitations. If the tab reports that the scenario was not evaluated, or only in part, resolve that first: an empty result then says nothing about the planned change.
 5. Inspect [Paths](Tools#simulation-paths-tab) for changed or broken routes. Check important source/destination pairs as well as the summary.
 6. Save the changes in [Scenarios](Tools#simulation-scenarios-tab) so the same case can be reviewed again. A saved scenario stores the simulated changes; later results depend on the topology used when it is loaded.
 7. If appropriate, create a [maintenance window](Alerts-and-Incidents#maintenance-windows) with the intended scope and times. This suppresses matching alerts; it does not perform the maintenance.
