@@ -4,14 +4,15 @@ Use the Osprey API to read network observations from your own scripts, dashboard
 or other clients. Send requests to your Osprey installation’s API endpoint.
 
 - [API reference and editions](https://www.wijnberg.net/api/)
-- [Osprey 1.5.0 reference](https://www.wijnberg.net/api/v1.5.0/) · [OpenAPI JSON](https://www.wijnberg.net/api/v1.5.0/openapi.json) · [Agent catalogue](https://www.wijnberg.net/api/v1.5.0/agent-catalog.json)
+- [Osprey 1.6.0 reference](https://www.wijnberg.net/api/v1.6.0/) · [OpenAPI JSON](https://www.wijnberg.net/api/v1.6.0/openapi.json) · [Agent catalogue](https://www.wijnberg.net/api/v1.6.0/agent-catalog.json)
 - [Release downloads](https://github.com/wijnberg-net/osprey/releases)
 - [API key management](https://github.com/wijnberg-net/osprey/wiki/Administration#api-keys)
 
 ## Start with read-only access
 
-The 1.5.0 reference includes 41 reviewed OpenAPI operations: 22 observation
-and 19 analysis operations. Check your
+The 1.6.0 reference includes 88 reviewed OpenAPI operations: 69 observation
+and 19 analysis operations. A separate file describes the 29 operations of a key
+that may manage Osprey's own discovery. Check your
 installation's version and capabilities; the notes below distinguish older releases.
 
 Read-only API keys are available from **Osprey 1.4.3**. Ask an administrator to
@@ -21,7 +22,7 @@ Set the key's **Role** to **operator** for an observation-only integration.
 Store the secret securely; Osprey shows it only once. Do not paste it into tickets,
 source control or conversations with external services.
 
-Read-only keys allow a [specific set of observation requests](https://www.wijnberg.net/api/v1.5.0/api-read-only-api-keys.html),
+Read-only keys allow a [specific set of observation requests](https://www.wijnberg.net/api/v1.6.0/api-read-only-api-keys.html),
 not every GET endpoint. The effective role is the lower of the key's role and
 its owner's current role. Role and read-only access are separate controls:
 the operator role alone is **not** read-only. A key reads every network of
@@ -46,7 +47,8 @@ through your client's secret store. For example, in a shell with those variables
 already set:
 
 ```bash
-# Check the installed version; this endpoint does not require a key.
+# Check the installed version; this endpoint does not require a key. From 1.6.0
+# it also names where the installation serves its reference and OpenAPI file.
 curl --fail-with-body "$OSPREY_URL/api/v1/version"
 
 # List networks using your restricted key.
@@ -82,7 +84,7 @@ Within each network, follow `autonomous_systems`, `routing_domains` and
 `GET /api/v1/devices?area_id=<uuid>` and `GET /api/v1/events?area_id=<uuid>`.
 The area's `area_id` property (for example `0.0.0.0`) is a protocol label,
 not the identifier these queries require. The hierarchy endpoint is available
-to read-only keys and is included in the 1.5.0 OpenAPI subset.
+to read-only keys and is included in the OpenAPI file.
 
 The 1.4.3 HTML hierarchy example omits the outer `networks` wrapper; use the
 object shape above. Networks and devices use the `data` response array;
@@ -119,14 +121,41 @@ need time order.
 When capabilities include `api_keys.network_binding`, a read-only key can be
 created for one or more networks. It then observes those networks only: an
 object of another network is answered `404`, as one that does not exist, and a
-scoped read names exactly one scope of the key's networks. Reads that cannot be
-confined to its networks are refused with `403` and code
-`NETWORK_BINDING_UNSUPPORTED`: search, BGP peers and routes, device neighbours,
-alerts and incidents. A bound key cannot hold the analysis grant. Deleting a
+scoped read names exactly one scope of the key's networks. Before Osprey 1.6.0
+some reads were refused with `403` and code `NETWORK_BINDING_UNSUPPORTED`:
+search, BGP peers and routes, device neighbors and incidents (they answer when
+capabilities include `api_keys.network_bound_reads`), and alerts
+(`api_keys.network_bound_alerts`). When capabilities also include `api_keys.analysis_binding`
+(from Osprey 1.6.0), the key can hold the analysis grant too and run the
+analyses of its own networks: every object a request names must belong to them,
+and an analysis that would have to read outside them is refused whole with
+`403` and code `ANALYSIS_OUTSIDE_BINDING`. On an older installation a bound key
+cannot hold the grant. Deleting a
 network removes it from its keys; a key never gains a network. An earlier
 version of Osprey refuses a bound key rather than reading it as unbound. The
 OpenAPI file marks what each operation does for a bound key in
 `x-osprey-network-binding`.
+
+## Let an agent set up discovery
+
+From Osprey 1.6.0, an installation that lists `api_keys.manage_grant` under
+capabilities can give a read-only key that is limited to networks the
+**manage grant**. The key can then change Osprey's own discovery in those
+networks: SNMP poll targets, recorders over SNMP or over a GRE tunnel to a
+router, and the hierarchy below a network.
+It can also plan a maintenance window of at most 24 hours on an object of its
+networks, and acknowledge an alert there. It never configures a router, and every other write stays refused.
+
+An administrator prepares it: create the key, allow the credential profiles and
+management prefixes of the network, and switch agent writes on (off by default,
+and the way to stop every agent at once). The key never reads or sends a
+credential.
+
+The reference of such an installation holds two more files at
+`/api-reference/`: `openapi-manage.json`, the operations of the grant, and
+`agent-guide.html`, the rules an agent follows. The most important one: an
+accepted write proves that Osprey stored a configuration, not that discovery
+works.
 
 ## Error handling and compatibility
 
@@ -245,6 +274,63 @@ installation ignores such a parameter and answers more than, or something
 other than, was asked. `pw_id=0` selects VC ID 0 there; an older installation
 reads it as no filter.
 
+Installations advertising `api_keys.read_only_network_state` allow restricted
+keys to read the state of a network: which devices answer SNMP, the CDP and
+LLDP neighbors, the traffic of links, devices and interfaces, the EIGRP
+adjacencies, the attached prefixes and interfaces of a scope, the OSPF and
+IS-IS link-state databases and the maintenance windows, again for every
+read-only key. Read an absent row as "not observed", never as "none": a link
+without utilization was not measured, an IS-IS level without LSP headers has no
+recorder that speaks IS-IS, and a device that does not answer SNMP can forward
+traffic all the same. No operation returns the configuration or the logs of a
+device, or whose traffic crosses a link. A signed-in user sees more than a
+read-only key: the statistics and AS-level views of the BGP history, the summary of the RPKI checks, BGP-LS
+and SRv6 objects and suppressed alerts have no operation in the reference. Counters are read every few minutes, so check
+`collected_at` before you call a value current. When an outage raised no alert,
+look for a maintenance window. These reads refuse a parameter they would
+otherwise ignore, as the ones above do.
+
+Installations advertising `api_keys.read_only_traffic_report` answer the
+question a traffic grapher answers for all links at once: `GET /reports/traffic`
+gives every port of a scope over 24 hours, 7, 30 or 365 days, busiest first, with
+average, 95th percentile, peak, bytes and new errors in both directions. Add
+`step=day` or `step=hour` for the course. A link is in the answer from both ends;
+join them on `link_ids`. A port with `hours_measured: 0` was not measured: do not
+report it as idle.
+
+Installations advertising `api_keys.read_only_bgp_security` tell whether another
+AS announces your address space: `GET /reports/bgp-security` lists the prefixes
+that come from more than one AS, the parts of a prefix that come from another AS,
+and the routes that already passed your own. A finding is a route that was
+offered, not a proof of misuse. When `available` is false or a `notice` is there,
+do not report empty lists as an all-clear.
+
+Installations advertising `api_keys.read_only_srlgs` let you find the links that
+fail together: `GET /srlgs?network_id=…` lists the shared-risk groups of a network
+and `GET /srlgs/{id}` the links of one. Pass the id as `srlg_id` to fail the whole
+group in a simulation. People enter these groups, so an empty list does not mean
+that no links share a duct.
+
+Installations advertising `api_keys.read_only_route_deviations` tell you which
+routers do something else than their routing protocols say, for example because of
+a static route or a filter: `GET /networks/{networkID}/route-deviations` lists the
+routers and `GET /devices/{deviceID}/route-deviations` the routes of one. Read it
+before you rely on a computed path. A router with `status` `not_compared` is not
+known to follow the computation; `reason` says why. A computed path that crosses a
+router with another route to the destination carries the advisory `router_deviates`.
+
+Installations advertising `api_keys.read_only_bgp_history` allow restricted keys
+to read what a router knew of one BGP prefix. `GET /bgp/rib-paths` lists every
+path it received with the chosen one marked, now or at a past time;
+`GET /bgp/history/scenario` gives the best path at the start of a window, each
+change after it with the old and the new route, and the sessions that went down
+or came up; `GET /bgp/history/candidates` gives every received path with the
+time it was there. To find why traffic took another exit, read the scenario
+around the time, look for a session event just before the change, and compare
+the paths. In a feed before policy a listed path can be one the router refuses.
+`full_available: false` and a `notice` mean that nothing was recorded, not that
+there was no path.
+
 If capabilities includes `analysis.strict_scope`, the thirteen analysis reads
 (path, both RIB reads, SPF tree, local repair, topology diff, the six
 diagnostics and the dependency report) answer `400` for a query string they
@@ -299,7 +385,7 @@ a `400` as a request to correct, never as an empty result. Older installations
 ignore an unsupported selector, so `GET /api/v1/events?network_id=<uuid>`
 answers for the whole installation there: scope these feeds by area UUID.
 
-Follow the [rate limits for your reference edition](https://www.wijnberg.net/api/v1.5.0/api-rate-limiting.html)
+Follow the [rate limits for your reference edition](https://www.wijnberg.net/api/v1.6.0/api-rate-limiting.html)
 and request only the scope and time range you need.
 Follow each endpoint's pagination and evidence limitations: missing observations
 are not proof that the network is healthy. Keep credentials and returned network

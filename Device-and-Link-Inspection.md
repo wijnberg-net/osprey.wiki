@@ -16,24 +16,24 @@ show a card.
 
 ### SRv6 and Local Repair
 
-The **SRv6** tab appears on live IS-IS devices with advertised SRv6 capabilities,
-locators or adjacency SIDs. It groups capabilities, named maximum SID depths,
-locators and End/End.X SIDs by area. The area UUID remains available on hover. These are live observations;
-historical views explain that this information is unavailable at the selected time.
+The **SRv6** tab appears for an IS-IS device that advertises SRv6 capabilities,
+locators or adjacency SIDs. It lists them per area, with the maximum SID depths
+and the End and End.X SIDs. SRv6 has no history: in Time Travel the tab says so.
 
-Within a live SRv6 observation, **Calculate local repair** lets you select a
-destination router and a failed local link or neighbor. The calculation uses
-one IS-IS area's ordinary metrics and checks all equal-cost branches. It shows
-the post-failure path, outgoing circuit, ordinary LFA neighbors and any logical
-node/adjacency instructions needed before the original destination segment.
-The result also attempts to bind each instruction to an advertised End/End.X
-SID in topology 0, algorithm 0. Missing, ambiguous or unsupported evidence has
-an explanation. A destination End candidate is separate from the unobserved
-original packet destination. The depth table compares minimum requirements
-with node MSD advertisements; link overrides and the original packet's complete
-segment list remain unverified. A match is not an installed TI-LFA verdict.
-Changing an input clears the old result. Missing or truncated inputs are shown
-as errors, not protection verdicts.
+**Calculate local repair** shows how the router can route around a failure. Choose
+a destination router and a failed local link or neighbor. Osprey computes with the
+ordinary metrics of one IS-IS area and looks at every equal-cost path. The result
+shows the path after the failure, the outgoing circuit, the neighbors that are a
+plain LFA, and the extra node or adjacency segments that are needed before the
+destination.
+
+Osprey also looks up which advertised End or End.X SID fits each segment, in
+topology 0 and algorithm 0. When there is none, or more than one, it says why. The
+depth table compares what the repair needs with the MSD the routers advertise.
+Osprey does not know the limits of single links or the segment list of the original
+packet. The result shows what is possible, not that TI-LFA is configured. When you
+change an input, the old result disappears; when data is missing, you get an error
+instead of a result.
 
 ### Multi-Protocol Devices
 
@@ -54,13 +54,15 @@ Read about the [Overview](#device-overview-tab), [Interfaces](#device-interfaces
 #### Device Overview Tab
 
 - **Identity**: Router ID, IS-IS System ID/NET where applicable, management address, and DNS name. The management-address label explains how the address was selected.
-- **Protocols & Areas**: Each routing process and its areas or levels, with its role badges. EIGRP shows its AS and address family.
+- **Protocols & Areas**: Each routing process and its areas or levels, with its role badges. EIGRP shows its AS and address family. *Not on the map* names the areas the router also has and that you have not opened; the **Routers** report names them too.
 - **Hardware**: Device type, vendor, model, platform, software, and available protocol capabilities.
-- **Evidence**: How Osprey obtained the information: **LSDB read**, **MIB reported**, or **Router exported**.
+- **Evidence**: How Osprey obtained the information of the last report: **LSDB read**, **MIB reported**, or **Router exported**. Where a GRE and an SNMP recorder cover the same area, it changes between the two.
 
 #### Device Interfaces Tab
 
-Lists interface names and addresses, including IPv4 and IPv6 where available, and discovered LLDP/CDP neighbors.
+Lists interface names and addresses, including IPv4 and IPv6 where available, and discovered LLDP/CDP neighbors. The label before an address names the protocol that uses it, or, for a loopback, the protocol that announces it. **No IGP** marks an address that the device reports on the port while no routing protocol has a neighbor there for that address family.
+
+A badge shows the status of the port: **Up**, **Shut down** when it is disabled in the configuration, or **Down** or another state when it is enabled and not working. The status comes from the router over SNMP, with every counter poll and interface discovery; hover the badge for the full answer and the time of the reading. A router that no longer answers keeps the last status that was read. In Time Travel no port status is shown.
 
 #### Device Neighbors Tab
 
@@ -68,11 +70,11 @@ Lists connected devices with their protocols, areas or levels, state, and costs.
 
 #### Device Traffic Tab
 
-When SNMP data is available, shows interface rates, utilization, and errors, ordered by utilization. Loopbacks are excluded from the traffic totals. Opening the tab activates 10-second boost polling. Click an interface for its utilization history and choose **24h**, **7d**, or **30d**.
+When SNMP data is available, shows interface rates, utilization, and errors, ordered by utilization. A dash means that there is no rate yet: it takes two readings. **Load unknown** means that the router reports no speed for the port, as some do for a tunnel. Loopbacks are excluded from the traffic totals. Opening the tab activates 10-second boost polling. Click an interface for its utilization history and choose **24h**, **7d**, or **30d**.
 
 #### Device Alerts and Actions
 
-Collapsible **Alerts** and **Events** sections remain available across tabs. They show up to 25 unresolved alerts and 10 recent events. Hover a relative timestamp for the full UTC time.
+Collapsible **Alerts** and **Events** sections remain available across tabs. The alerts are every active one, then the 25 newest resolved ones; each line says which it is. The events are the 10 most recent of the device and its links, with what came, went or changed. Hover a relative timestamp for the full UTC time.
 
 A red **CRITICAL — Device Down** banner means all of the device's links are down in the displayed topology. In Time Travel, it reflects the selected historical state. Additional protocol tabs, such as **EIGRP**, appear when data is available.
 
@@ -109,9 +111,10 @@ Click any link on the canvas to open the **Link Detail Panel** -- a floating, dr
 
 - Endpoint label (A or Z), device hostname (clickable -- navigates to the Node Detail Panel), and router ID
 - Interface name, IP address with CIDR mask, and interface alias/description if available
+- The status of the port (**Up**, **Shut down**, **Down** or another state), as the router last reported it over SNMP. The state of the link itself follows the routing protocol: a link can be down while both ports are up
 - Interface speed displayed on the right
 
-**IGP Timers** (single-protocol links): A side-by-side comparison table of timer settings for both endpoints. For OSPF: Hello Interval, Dead Interval, Auth Type, Network Type, Cost, and Speed. For IS-IS: Hello Interval, Hold Time, Metric, Circuit Type, and Speed. Mismatches are highlighted in amber with a warning icon. Requires the SNMP poller to have walked the OSPF-MIB or ISIS-MIB interface table.
+**IGP Timers** (single-protocol links): A side-by-side comparison table of timer settings for both endpoints. For OSPF: hello and dead interval, authentication, network type, MTU, cost and speed. For IS-IS: hello interval, hold time, circuit type, level, DIS priority (on a LAN), MTU, metric and speed. Mismatches are highlighted in amber with a warning icon. Requires the SNMP poller to have walked the OSPF-MIB or ISIS-MIB interface table. OSPF settings are read again with every counter poll; the line under the table says when. After a lost adjacency, compare the timers only when they were read after the loss.
 
 #### Link Traffic and Errors
 
@@ -120,32 +123,33 @@ Click any link on the canvas to open the **Link Detail Panel** -- a floating, dr
 - Bidirectional display: A-to-Z direction (source device's outbound) and Z-to-A direction (target device's outbound)
 - Each direction shows: device names with a directional arrow, real-time rate in bps, a sparkline chart with historical data points, and PPS count
 - Combined utilization bar showing the maximum utilization of both endpoints
+- When one device has no counters of its own, both directions come from the device at the other end, and a line below the bar says so
 - Traffic data is updated via REST polling and WebSocket push, with automatic 10-second SNMP boost while the panel is open
 - **Utilization History**: A period-selectable chart (24h, 7d, 30d) showing utilization trends for both endpoints. Color-coded area chart with threshold and average markers.
 
-**Errors section** (shown only when errors or discards are detected):
+**Error counters of the routers** (shown only when a router has counted errors or discards):
 
 - Per-endpoint error and discard counters: In Errors, Out Errors (with rate per second), In Discards, Out Discards
-- Highlighted with a red background and border for visibility
+- These are the running totals of the router, so they include errors of long ago. Red means that errors were added at the last poll; otherwise the section says that none were.
 
 #### Link Alerts and Actions
 
 **Alerts section** (collapsible, lazy-loaded):
 
-- Shows non-resolved alerts (firing + acknowledged) for the link's endpoint devices, up to 25
-- Click to expand; alerts are fetched on first expansion only
+- Shows the alerts of this link and its interfaces: every active one, then the 25 newest resolved ones. Each line says **active** or **resolved**
+- Click to expand; the list is read while the section is open
 
 **Events section** (collapsible, lazy-loaded):
 
-- Click to expand. Events are fetched from the API on first expansion only.
-- Shows up to 10 recent events for both endpoint devices, deduplicated and sorted by time
+- Click to expand; the list is read while the section is open
+- Shows the 10 most recent events of this link in every protocol and area it carries, newest first, with what changed
 
 **Quick action buttons** (pinned at the bottom):
 
 - **Inspect [source name]**: Open the source device's Node Detail Panel
 - **Inspect [target name]**: Open the target device's Node Detail Panel
 
-**Resize**: Drag any edge or corner handle to resize the panel. Minimum size is 360x360 pixels; default is 504x624 pixels.
+**Resize**: Drag any edge or corner handle to resize the panel.
 
 Close with the X button or press Shift+Escape. Press Escape to minimize to the pill bar.
 
@@ -154,24 +158,25 @@ Close with the X button or press Shift+Escape. Press Escape to minimize to the p
 Per-interface historical traffic charts provide classic MRTG-style visualization of bandwidth usage over time. Access them from:
 
 - **Edge context menu**: Right-click a link and select **Traffic: \<interface-name\>** -- one menu item appears per endpoint interface.
-- **Link Detail Panel**: Click the **Traffic A** or **Traffic Z** buttons in the traffic section.
+- **Link Detail Panel**: Click **Traffic** with the name of the interface, at the bottom of the panel.
 
 The chart renders as an inline SVG with the classic MRTG dual-area layout:
 
 - **Green area** (above baseline): Inbound traffic rate.
 - **Blue area** (mirrored below baseline): Outbound traffic rate.
-- **Time window selector**: Choose from **24h**, **7d**, or **30d** to adjust the visible history.
+- **Period**: Choose **Daily** (24 hours), **Weekly** (7 days), **Monthly** (30 days) or **Yearly**. How far back the graph goes depends on the retention of interface statistics (default 30 days).
 
-Below the chart, summary statistics are displayed:
+Below the chart, for each direction:
 
 | Metric | Description |
 |--------|-------------|
-| Max In / Max Out | Peak inbound and outbound rates in the period |
-| Avg In / Avg Out | Average inbound and outbound rates |
-| Errors | Total in/out error count |
-| Utilization | Peak utilization percentage |
+| Hour of … | Average rate of the last measured hour, with its time |
+| Average | Average over the measured hours |
+| Maximum | Highest reading in the period |
 
-Traffic history comes from hourly SNMP summaries. Longer time windows (7d, 30d) provide a broader trend view at hourly granularity.
+Move the pointer over the chart to read one hour, with the error counters of the router when they are not zero.
+
+Traffic history comes from hourly SNMP summaries. Each reading counts for the time it covers, and an idle hour is a zero, not a gap. An hour without a reading stays empty in the graph, and a line above it says how many there are.
 
 > **Tip**: Traffic graphs require SNMP targets to be configured and the SNMP poller to have collected at least one discovery+counter cycle. If no historical data is available, the chart area displays a "No data" message.
 
@@ -179,7 +184,7 @@ Traffic history comes from hourly SNMP summaries. Longer time windows (7d, 30d) 
 
 Right-click a device or link and choose **View timeline** to inspect its recorded changes. The default window is **24h**; choose **1h**, **6h**, **7d**, or **30d** for another period. Device timelines include related events, and the panel loads up to 200 events per query.
 
-Use the timeline to find when a change was recorded, then use [Time Travel](Tools#time-travel) to inspect historical topology. Opening a timeline does not itself switch the canvas into the past. An empty result means no matching events were returned for that scope and window, not proof that nothing happened outside recording coverage.
+Use the timeline to find when something changed, then use [Time Travel](Tools#time-travel) to see the topology of that moment. An empty timeline means that no event was recorded in that period; something can have happened while Osprey was not watching.
 
 ### SPF Path Visualization
 
@@ -191,8 +196,10 @@ To visualize the shortest path between two devices:
    - Source device (green dot) and destination device (red dot)
    - Forward path total cost and hop count (orange)
    - Reverse path total cost and hop count (blue)
-   - An "Asymmetric routing detected" warning if forward and reverse costs differ *or* actually traverse different routers -- an ECMP tie can split the two directions across equal-cost branches with the same total cost, and the warning catches that case too, not just a cost difference
+   - How the way back compares. **Asymmetric routing** is a warning: the costs differ, or the way back takes other routers. A quieter line says that both directions take the same path, the same routers over different links, or the same set of equal-cost paths, of which a flow and its reply can take different ones
    - A **Clear** button to remove the path visualization
+
+A path does not run through a router that asks not to be used for transit: one with the IS-IS overload bit set, or an OSPFv3 router with its R-bit cleared. A path can still start or end at the IS-IS router; at the OSPFv3 router it can start, not end. In an IS-IS area that is recorded over SNMP alone, Osprey reads the overload state about every five minutes.
 
 You can set source and destination independently -- the path is computed automatically once both are set. Both directions are computed separately, so a genuinely asymmetric path shows as one.
 
@@ -204,49 +211,40 @@ Expanding **Details** turns the overlay into a hop-by-hop table -- per hop the i
 
 #### EIGRP paths to a network
 
-An exact directly connected source network takes precedence over an inferred
-BGP exit, for both IPv4 and IPv6. Osprey retains the connected-network explanation
-even where this view cannot draw a local delivery path. For historical questions,
-if the recorded EIGRP/BGP choices cannot be compared, the answer states that
-uncertainty instead of naming an administrative-distance winner.
+**Which protocol wins.** A network that is directly connected to the source always
+comes before a BGP exit that Osprey inferred, for IPv4 and IPv6. This is also said
+when the panel cannot draw a local path. If the recorded EIGRP and BGP routes of a
+time in the past cannot be compared, the answer says so and names no winner.
 
+**A path that stops.** Osprey can know a BGP route without knowing the path to its
+next hop. The panel then shows the route and the source router alone, as
+**Forward: partial path**. For live IPv4 paths on an EIGRP router, the routing table
+that was last read can show that the router uses EIGRP and not the inferred BGP
+route. A warning says when this was used, because the table can be out of date.
+For IPv6 Osprey cannot tell whether a route is installed.
 
-A BGP route can be known even when Osprey cannot construct a path to its next
-hop. In that case the answer retains the BGP route and shows only the source.
-The path panel labels it **Forward: partial path** and explains that forwarding
-beyond it is not established. For live IPv4 comparisons
-on an EIGRP router, recorded routing-table next hops can support an EIGRP path
-over an inferred BGP candidate. The warning states when this evidence is used;
-it can survive failed polls and is not proof of the current forwarding table.
-Where usable installation evidence is missing, installation remains unconfirmed.
-This retained-RIB comparison is IPv4-only; IPv6 installation remains unconfirmed.
+**IPv4 or IPv6.** With areas of both families selected, the family of the
+destination network decides. You do not have to choose a source address. An address
+of the other family is refused. An IPv6 address may be written in any valid form.
 
+**PATH TO NETWORK** means that the routes lead to the network you asked for. It does
+not say that a certain address in it answers. Open **Explain** for the details: the
+alternatives can have different metrics, and a warning says when Osprey does not
+know whether every next hop is installed. When route data is missing, Osprey can
+fail to find a path that the router does have. For a time in the past this result
+is not available yet.
 
-When both IPv4 and IPv6 areas are selected, the destination network determines
-which family a prefix question uses; selecting a source address is optional.
-A contradictory address or family selection is rejected. Equivalent IPv6
-spellings are accepted. If the network is already connected to the source and
-this view cannot draw a local path, the explanation states that explicitly.
+**A source outside the selection.** The panel says when the source router is not in
+the selected areas, or is there without the family you asked for. That does not
+mean that the router is missing. In the past, the areas of that time count.
 
-A live EIGRP prefix result shows **PATH TO NETWORK** when the observed route
-chain reaches the requested connected network. Open **Explain** for its limits:
-this does not establish delivery to a particular address or device. Alternatives
-may have different metrics; an installation warning means Osprey cannot confirm
-that every displayed next hop was installed. Missing or inconsistent route data
-can prevent reconstruction even when the router has a route. Historical prefix
-requests do not yet use this connection.
-
-For a network question with both address families selected, a source outside
-those areas is reported as outside the selection. A source with only the other
-address family is reported as lacking the requested family in that selection.
-Neither message means that the device is missing. For a historical network question, this check uses the source’s area membership at the requested time. If an EIGRP route cannot be
-reconstructed, another protocol's answer is warned only when the missing
-EIGRP information could change which route wins. An unreadable source route
-table is treated as unknown, not as proof that no EIGRP route exists.
+**An EIGRP route that cannot be followed.** The answer of another protocol then
+carries a warning, but only where the EIGRP route could have won. A route table that
+could not be read counts as unknown, not as empty.
 
 #### Equal-Cost Paths (ECMP)
 
-When a direction has more than one equal-cost path, an **equal-cost strip** appears in the overlay for that direction (orange for forward, blue for reverse): a count ("8 equal-cost paths"), an **All** button, and one numbered button per path. **All** — the default — draws every branch at once; clicking a number isolates that single variant on the canvas, and hovering one previews it without committing. The strip is labelled **per-flow hash** as a reminder of what ECMP means on the wire: which member a real flow rides is decided by each router's per-flow hash, so no single drawn branch is "the" path.
+When a direction has more than one equal-cost path, an **equal-cost strip** appears in the overlay for that direction (orange for forward, blue for reverse): a count ("8 equal-cost paths"), an **All** button, and one numbered button per path. **All** — the default — draws every branch at once; clicking a number isolates that single variant on the canvas, and hovering one previews it without committing. The strip is labeled **per-flow hash** as a reminder of what ECMP means on the wire: which member a real flow rides is decided by each router's per-flow hash, so no single drawn branch is "the" path.
 
 Osprey combines independent branch points and shows up to **8 distinct paths**. For example, three successive two-way choices can produce eight variants. If more exist, the panel states that only the first eight are shown. A **×N** badge in a hop table indicates the size of that hop's equal-cost next-hop set.
 
@@ -256,37 +254,36 @@ Read the path's explanation before treating a highlighted line as a forwarding r
 
 | Path model | What the result means |
 |---|---|
-| **OSPF hop-by-hop** | Reconstructs each router's route choice toward the destination from the recorded link-state data, when the query meets the model's requirements. |
-| **Shortest-path projection** | Shows a source-rooted SPF path. It does not establish every intermediate router's forwarding choice. Used for IS-IS and OSPF queries where hop-by-hop reconstruction is unavailable. |
-| **EIGRP observed path** | Follows forwarding choices reported by the routers through SNMP. Missing router data can leave the chain incomplete. |
+| **OSPF hop-by-hop** | Osprey computes the choice of each router on the way from the link-state database, when the database holds enough. |
+| **Shortest-path projection** | The shortest path as the source router sees it. A router on the way can choose otherwise. Used for IS-IS, and for OSPF when hop-by-hop is not possible. |
+| **EIGRP observed path** | Follows the next hops that the routers reported over SNMP. When data of a router is missing, the path can be incomplete. |
 
-For a live OSPF inter-area prefix with an explicit destination address, Osprey
-can reconstruct each intermediate router's choice when the available data
-passes its consistency checks. The source's route metric and preference stay
-the same. The path ends at a router connected to the destination network;
-a warning makes clear that this does not prove delivery to the address itself.
-Completed equal-cost alternatives are shown within the normal display limits.
+**An OSPF prefix in another area.** When you also give a destination address, Osprey
+can compute the choice of each router on the way, if the data of the areas agrees.
+The metric stays that of the source router. The path ends at a router connected to
+the network, and a warning says that this does not prove that the address answers.
 
-When those checks cannot be met, the displayed summary path still ends at the
-router advertising the summary. Its metric describes the source's route;
-a correct metric alone does not establish the onward forwarding path.
-The explanation identifies this fallback as a source projection.
+If that is not possible, the path ends at the router that advertises the summary.
+The metric is still right for the source, but the way beyond that router is not
+known. The explanation then calls it a source projection.
 
-For a live IPv6 path across networks, the final EIGRP section follows the
-selected IPv6 address. It may end at a router connected to the destination
-subnet rather than at the selected device itself. In that case the explanation
-names the last router, and a warning says the final device hop is unverified.
-This is not proof of packet delivery or of every recorded next hop being in use.
+EIGRP has separate neighbors and routes for IPv4 and IPv6, and a path follows
+those of the family you ask for. An IPv6 path goes toward the destination address
+you selected or the device's own IPv6 address; for a device without a known one,
+Osprey shows no IPv6 path and says why. The path may end at a router connected to
+the destination subnet instead of at the device itself. The explanation then names the
+last router, and a warning says that the last step was not checked. An observed path
+does not prove that packets arrive or that every next hop is in use.
 
 **OSPFv2 cost and hop details:**
 
 - **Total cost** is the source router's route metric, including the destination loopback cost. It can differ from the sum of the traversed link costs. The panel explains the difference when this occurs.
-- The **Route** column shows the route type and metric reconstructed for each hop. Intermediate routers can choose a different continuation from the one priced by the source, especially across area borders.
-- **✓ proven** identifies a next hop justified by the model's routing rules. It establishes membership in the possible installed set, not that a particular flow takes that branch.
-- **↑** marks a rise in the per-hop route metric. This can follow from different area-border decisions and is not necessarily a display error.
-- An incomplete chain names the stopping reason: missing route, unknown next hop, loop, missing area coverage, or an unsupported construct.
+- The **Route** column shows the route type and metric of each router. A router on the way can choose another path than the source expects, above all across an area border.
+- **✓ proven** marks a next hop that follows from the rules of OSPF. With several equal next hops it does not say which one a flow takes.
+- **↑** marks a metric that is higher than at the router before. That happens when area border routers choose differently, and is not an error in itself.
+- An incomplete path names why it stops: no route, an unknown next hop, a loop, an area that is not monitored, or something Osprey does not support.
 
-**In Simulation**, link-state paths use shortest-path projections for both the baseline and changed topology, so the comparison uses the same model. EIGRP can retain a recorded primary or installed ECMP branch after a simulated failure. If no installed branch survives, or a change could attract an unrecorded route, the affected segment is **unknown**. Osprey does not simulate a new DUAL computation.
+**In Simulation**, an OSPF path goes router by router as well: Osprey derives what the border routers would announce after the change. It does so only when the same derivation without the change matches what they announce now. Otherwise, and for IS-IS, it shows a shortest-path projection and says so. EIGRP can retain a recorded primary or installed ECMP branch after a simulated failure. If no installed branch survives, or a change could attract an unrecorded route, the affected segment is **unknown**. Osprey does not simulate a new DUAL computation.
 
 The path panel says how much of the scenario its path rests on. **Path with part of the scenario** means that some changes could not be applied to the path computation; they are listed with the reason. **Path without the scenario** means that none could be applied, for example a scenario that holds only BGP peer failures, or only a cost change in an EIGRP area: the panel then shows the ordinary path and says why. While a path is recomputed after a change to the scenario, the panel states that the path shown is the previous result.
 
@@ -326,7 +323,7 @@ When no path can be found between two devices, the Route Path panel displays a s
 - **Entry/exit ABR analysis** — which ABRs connect each device's areas to the backbone
 - **Area membership mismatches** — when devices exist in completely separate areas with no inter-area path
 
-When you ask for a host address, or add a destination address, and no route carries that prefix exactly, Osprey follows the router's longest match: it shows the path for the most specific route it knows that contains the address, marks it **longest match** next to the prefix and explains this in the first **Explain** step. A router with a more specific route that Osprey does not observe would forward differently. For EIGRP sources Osprey keeps answering the exact network only. If you ask for a network without an address that no route carries exactly, but a less specific route contains it, the explanation says **No exact prefix route** and names that covering network instead of claiming that no route exists.
+When you ask for a host address, or add a destination address, Osprey uses the longest match, as a router does. If no route has exactly that prefix, it shows the path for the most specific route that contains the address, marked **longest match**. The first **Explain** step says so. A router with a more specific route that Osprey does not observe would forward differently. For EIGRP sources Osprey keeps answering the exact network only. If you ask for a network without an address that no route carries exactly, but a less specific route contains it, the explanation says **No exact prefix route** and names that covering network instead of claiming that no route exists.
 
 When the selected scope spans multiple protocol instances (e.g. two tenants' OSPF processes, or OSPFv2 and OSPFv3 side by side), the diagnosis counts each instance's backbone separately and tags ABRs with their instance — several healthy, unrelated backbones are never summed into one "disconnected" count.
 
@@ -336,26 +333,30 @@ Forward path failures are shown in orange; reverse path failures in blue.
 
 When source and destination live in **different routing domains** — a different autonomous system, tenant network, or VRF — no IGP path can exist by design, and the panel says so explicitly instead of walking the ABR checklist. A banner shows both endpoints with their AS and tenant badges, and when Osprey's BGP data (BMP) knows a chain between the two ASes, the banner shows it: `65100 → 65000 → 65200 — see the AS-Flow view`.
 
-Two devices that share a routing domain but no protocol instance (for example an OSPFv2-only and an OSPFv3-only device) can still be joined through a device that participates in both instances. Such a path is shown with a **caveat**: it crosses protocol instances via a shared device, which implies redistribution that the LSDBs cannot verify — treat it as a hypothesis, not a routed fact.
+Two devices in the same routing domain but in different protocol instances (for example one with OSPFv2 only and one with OSPFv3 only) can still be connected through a device that runs both. Such a path has a **caveat**: it works only if that device redistributes between the two, and Osprey cannot see that.
 
 #### Multi-Domain Paths (BGP-Stitched)
 
-When BGP monitoring (BMP) provides enough evidence, a cross-domain query goes one step further: Osprey combines the IGP segments inside each domain with the observed BGP transitions between them and shows it with a **MULTI-DOMAIN** badge. Each domain renders as a segment with its own IGP cost (costs are never summed across domains: different metric spaces) and a **confidence** chip:
+When Osprey has BGP data (BMP), a path across domains goes further: it joins the IGP path inside each domain with the BGP routes between them, under the badge **MULTI-DOMAIN**. Each domain has its own cost; costs of different domains are not added up. A label says how sure each part is:
 
-- **resolved** — a BGP RIB entry confirms the border router and its next-hop into the next domain.
-- **inferred** — only an established eBGP session points toward the next AS; the exact RIB decision is not visible.
-- **opaque** — no usable evidence inside that domain: it renders as a cloud with a note (e.g. "exit toward AS 65200 unknown — no session data") instead of guessed hops.
+- **resolved** — a BGP route confirms the border router and its next hop into the next domain.
+- **inferred** — there is a BGP session toward the next AS, but the route itself is not visible.
+- **opaque** — Osprey knows nothing of this domain. It is drawn as a cloud with a note, for example "exit toward AS 65200 unknown — no session data".
+
+You do not have to select the networks in between. Osprey adds the areas the path goes through, including those of the border routers. An AS number that several networks in Osprey use is not guessed: select the areas of the one you mean.
+
+BGP routes come from the routers over BMP. When Osprey has lost that connection, the path uses the last routes it saw, and a note names the router and since when.
 
 An active MPLS-TE headend adds the note **IGP shortest path; TE steering may differ**. Tunnel state is live-only, so that annotation is unavailable in Time Travel.
 
-Ordinary live device-to-device and prefix paths also check for known active TE
-headends, including ECMP alternatives. Their explanation says **IGP-derived
-path; TE steering may differ** and names a headend. This indicates possible
-steering, not proof that traffic uses a tunnel. If the inventory lookup fails,
-the explanation states that TE steering was not evaluated. No TE note does not
-establish that a network has no tunnels; discovery coverage still applies.
+Other live paths, also those with equal-cost alternatives, get the note **IGP-derived
+path; TE steering may differ** when a router on the way is the head of an active TE
+tunnel. The traffic may then take the tunnel. If the tunnels could not be read, the
+explanation says so. Without a note there can still be a tunnel that Osprey did not
+discover. A simulated path carries the same note: a failure can move the tunnel in a
+way the simulation does not show.
 
-Historical stitched paths use the BGP history, topology snapshots, and EIGRP samples available at the selected time. Missing EIGRP coverage makes the affected domain opaque. Explanations identify other missing historical evidence, such as SNMP session observations and L2 port details.
+A path across domains in the past uses the BGP history, topology snapshots, and EIGRP samples of that time. Where EIGRP data is missing, the domain is opaque. The explanation names what else is missing, such as SNMP sessions and L2 ports.
 
 Where LLDP/CDP data is available, the transition explains the connection between border routers:
 
@@ -372,30 +373,26 @@ L2 observations older than six hours carry their age. After thirteen hours they 
 
 Hops outside the selected canvas scope appear as translucent, dashed **ghost placeholders**. They keep the path visible through other networks. They disappear when you clear the path, become normal nodes when included in the selected scope, and are not saved in layouts.
 
-When forward and reverse costs are equal, the panel shows whether the routes are **congruent** (same links in both directions) or **different** (same cost but traversing different links, highlighted in yellow).
+The comparison of the two directions is left out when a direction is incomplete, or when it has more equal-cost paths than the eight that are shown.
 
 #### Endpoint Address Selection
 
 Each endpoint (source and destination) in the Route Path panel has a chevron button. Click it to expand an interface address picker showing the device's interfaces grouped into **Loopback** and **Transit / P2P** sections. Select a specific interface IP to compute the path to/from that address, or choose **Any (device)** to use the device itself. When a source address is IPv4, the destination picker filters out IPv6 addresses (and vice versa).
 
-For a live OSPFv2 IPv4 route to a prefix, Osprey can calculate the cost through
-the network containing the forwarding address. The explanation includes the
-cost of reaching that network, rather than just the router advertising the
-external route. This can change which advertisement is preferred.
+**External OSPF routes with a forwarding address.** For a live OSPFv2 path to a prefix,
+Osprey counts the cost to the forwarding address of the external route, not to the
+router that advertises it. That can change which route is preferred. The explanation
+shows the cost.
 
-Read the warning beside the result: these calculations use retained topology
-data. A withdrawn network can remain in the model until existing updates and
-cleanup take effect. A matching network does not verify current forwarding.
-When no usable covering network is available, Osprey keeps the existing route
-assumption and warns about the uncertainty. This correction does not remove
-such advertisements. A competing advertisement can also make the route choice
-uncertain, even when the displayed winner has no forwarding address.
+Read the warning beside the result. Osprey uses the topology it last received, so a
+network that was withdrawn can count a little longer. When no network that holds the
+forwarding address is known, Osprey computes the old way and says so. When two external
+routes compete, the choice can be uncertain, also if the winner has no forwarding address.
 
-Historical requests keep their existing calculation and can differ from live
-answers. The routing-table and hop-chain views are not changed by this prefix
-cost correction. BGP-LS observations without forwarding-address evidence still
-warn when the model assumes a zero forwarding address. Other observations in
-the same area can supply an explicit address; those retain their evidence.
+Paths in the past are computed without this correction and can differ from the live
+answer. The routing table and the list of hops do not use it either. BGP-LS does not
+always say whether there is a forwarding address; Osprey then assumes that there is none
+and gives a warning, unless another source of the area names it.
 
 #### Route Explanation
 
@@ -406,13 +403,13 @@ Each direction (forward and reverse) in the Route Path panel includes an **Expla
 - **OSPF External (E1/E2)**: Explains the LSA type, ASBR, external metric, and forwarding address if applicable.
 - **IS-IS L1 (I L1)**: Intra-level route within Level 1. Uses I L1 badge and IS-IS hostnames in explanation.
 - **IS-IS L2 (I L2)**: Intra-level route within Level 2. Uses I L2 badge. Explanation references "level-2 backbone".
-- **IS-IS inter-level (I L2 across two levels)**: A path that leaves a level-1 area and crosses the level-2 backbone is still labelled **I L2** — the level, not the crossing, names the route. The explanation shows the L1/L2 transition and the per-level costs.
+- **IS-IS inter-level (I L2 across two levels)**: A path that leaves a level-1 area and crosses the level-2 backbone is still labeled **I L2** — the level, not the crossing, names the route. The explanation shows the L1/L2 transition and the per-level costs.
 - **IS-IS leaked (I IA)**: A prefix leaked down into a level-1 area with the up/down bit set (Cisco prints `i ia`). It gets its own wording — a leaked prefix is not reachable by SPF inside that level, so the explanation names the leak instead of calling it an intra-level route.
 - **ECMP note**: When multiple equal-cost paths exist, the explanation notes the count.
 
 ![The per-router routing table: route counts per type, then one row per prefix with its type badge, metric, next hop, area and advertising router](images/ug-14-rib.webp)
 
-The **routing table** (right-click > Show routing table) also supports explanations: click any route row with a triangle indicator to expand inline derivation steps showing how the route's metric was computed. A row that this router advertises itself but is not attached to — an IS-IS Level-1/Level-2 router re-advertises its whole level-1 area in its level-2 LSP — shows no next hop and says so: the real next hop lies in an area outside the selected scope, so the row is the advertisement, not an installed forwarding entry.
+The **routing table** (right-click > Show routing table) also explains its routes: click a row with a triangle to see how the metric was computed. An IS-IS Level-1/Level-2 router advertises the prefixes of its level-1 area again in level 2. When that area is not selected, such a row shows no next hop and says why: it is what the router advertises, not a route it uses.
 
 ### SPF Tree
 

@@ -15,7 +15,7 @@ database:
   ssl_mode: disable            # disable | require | verify-ca | verify-full
   synchronous_commit: "on"    # Keep commit durability; advanced PostgreSQL tuning
 
-event_retention_days: 90      # Fallback when retention.events_days has no valid system setting
+event_retention_days: 90      # Events and snapshots, until System Settings sets their retention
 
 nats:
   url: ${OSPREY_NATS_URL}     # nats://localhost:4222
@@ -54,8 +54,6 @@ topology:
   stale_retention_hours: 168   # 7 days; overridable via Admin > System Settings
 
 snmp:
-  discovery_interval_seconds: 21600  # Startup fallback only; overridden by per-network discovery_interval_hours (default 6h)
-  stats_retention_days: 30         # Days to keep interface stats
   isis_bootstrap_enabled: true     # IS-IS per-area bootstrap; false = kill switch (restart collector-manager); opted-in parent also required
 
 bmp:
@@ -75,7 +73,7 @@ bgp_history:
 
 metrics:
   enabled: true
-  listen: ":9090"             # Prometheus metrics endpoint
+  listen: "127.0.0.1:9090"    # Prometheus metrics endpoint; reachable on the server itself only
 
 logging:
   level: info                 # debug | info | warn | error
@@ -86,13 +84,13 @@ logging:
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `OSPREY_DB_HOST` | Yes | PostgreSQL host (default: `localhost`) |
+| `OSPREY_DB_HOST` | Yes | PostgreSQL host (default: `localhost`). With another host, an upgrade leaves the PostgreSQL of this machine alone and migrates the database there; its administrator creates the user and the database, and sets `max_connections` to 220 or more. Keep the clocks of both machines synchronized with NTP: System Health reports a difference of more than a minute |
 | `OSPREY_DB_PASSWORD` | Yes | PostgreSQL password (auto-generated on install) |
 | `OSPREY_NATS_URL` | Yes | NATS server URL (default: `nats://127.0.0.1:4222`) |
 | `OSPREY_NATS_TOKEN` | No | NATS authentication token (auto-generated on install if NATS is configured with token auth) |
 | `OSPREY_JWT_SECRET` | Yes | JWT signing secret (auto-generated, 32+ bytes) |
-| `OSPREY_ENCRYPTION_KEY` | Recommended | AES-256 key for SNMP credential at-rest encryption (auto-generated, base64-encoded 32 bytes). If unset, credentials are stored in plaintext. |
-| `OSPREY_METRICS_LISTEN` | No | Override metrics listen address per service. Set in each service's systemd unit: engine `:9090`, collector-manager `:9091`, SNMP poller `:9092`, API `:9093`, BMP server `:9094`. |
+| `OSPREY_ENCRYPTION_KEY` | Recommended | AES-256 key for SNMP credential at-rest encryption (auto-generated, base64-encoded 32 bytes). If unset, credentials are stored in plaintext. The services do not start with a value that is not such a key. |
+| `OSPREY_METRICS_LISTEN` | No | Override metrics listen address per service. Set in each service's systemd unit: collector-manager `127.0.0.1:9091`, SNMP poller `127.0.0.1:9092`, API `127.0.0.1:9093`, BMP server `127.0.0.1:9094`; the engine uses the `metrics` section (`127.0.0.1:9090`). To scrape from another host, name an address that host can reach, and restrict it in the firewall. |
 
 The environment file is created at install time with `PLACEHOLDER` values that the postinst script replaces with randomly generated secrets. The file is owned by `root:osprey` with mode `0640` to protect credentials.
 
@@ -123,7 +121,7 @@ Osprey runs as five systemd services grouped under `osprey.target`:
 | SNMP Poller | `osprey-snmp-poller` | `osprey` | Interface statistics and device enrichment |
 | BMP Server | `osprey-bmp-server` | `osprey` | BGP Monitoring Protocol listener (TCP 11019) |
 
-All five services depend on PostgreSQL and NATS (`After=postgresql.service nats-server.service`). They automatically restart on failure (`Restart=on-failure`, `RestartSec=5`) and have a file descriptor limit of 65536 (`LimitNOFILE=65536`).
+All five services depend on PostgreSQL and NATS (`After=postgresql.service nats-server.service`). They automatically restart on failure (`Restart=on-failure`, `RestartSec=5`) and have a file descriptor limit of 65536 (`LimitNOFILE=65536`). A restart of PostgreSQL or NATS while Osprey runs loses no routes or events: the services wait for the database up to two minutes, and after a longer outage the BGP feeds start again by themselves.
 
 ```bash
 # Check the target and each Osprey service

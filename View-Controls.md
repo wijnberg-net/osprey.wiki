@@ -23,7 +23,7 @@ reload them. Other users, browsers and devices keep their own preference.
 
 Toggle **View > Area Cloud Overview** to switch between cloud view (aggregated areas) and full topology (all devices). See [Area Cloud Overview](Topology-Canvas#area-cloud-overview) in Section 4 for details. The toggle state persists across sessions. When auto-activated by threshold, you can manually toggle off to see the full topology.
 
-![Area cloud overview: each OSPF area drawn as one coloured cloud around the backbone area 0.0.0.0, with the inter-area link count on each connection](images/ug-10-area-clouds.webp)
+![Area cloud overview: each OSPF area drawn as one colored cloud around the backbone area 0.0.0.0, with the inter-area link count on each connection](images/ug-10-area-clouds.webp)
 
 ### Node Labels
 
@@ -41,7 +41,7 @@ Toggle **View > Area Cloud Overview** to switch between cloud view (aggregated a
 
 Three independent toggles (can be combined):
 
-- **Cost**: IGP metric cost (forward/reverse if asymmetric). OSPF cost or IS-IS wide metric.
+- **Cost**: IGP metric cost (forward/reverse if asymmetric). OSPF cost or IS-IS wide metric. When OSPFv2 and OSPFv3, or the two IS-IS levels, have different costs on the link, each is named, such as `v2 10 · v3 1`.
 - **Interface Names**: SNMP-discovered interface names (abbreviated, e.g., `Gi0/0/1`).
 - **IP Addresses**: Endpoint IPs with CIDR notation.
 
@@ -52,9 +52,9 @@ Three independent toggles (can be combined):
 | By Area | Each OSPF area or IS-IS level gets a distinct color. Builtin pack icons are recolored to match; imported packs keep original colors. Edges always colored by area. |
 | By Metric Cost | Gradient from green (low cost) to red (high cost) |
 | By Utilization | Heatmap based on SNMP traffic data (green 0% to yellow 50% to red 100%) |
-| Uncolor | All nodes/links use default neutral styling |
+| No Color | All nodes/links use default neutral styling |
 
-Utilization coloring requires SNMP targets to be configured and polling. It auto-refreshes every 15 seconds. In time travel it is unavailable: the canvas drops the coloring entirely rather than painting live rates onto a historical topology — blank means *not available at that time*, not zero traffic.
+Utilization coloring requires SNMP targets to be configured and polling. It auto-refreshes every 15 seconds. A port whose counters were not read at the last two polls does not count: a link with no other measurement keeps the color of one without data. In time travel it is unavailable: the canvas drops the coloring entirely rather than painting live rates onto a historical topology — blank means *not available at that time*, not zero traffic.
 
 ### Themes
 
@@ -63,11 +63,11 @@ Osprey supports twelve color themes. Select via **View > Theme**:
 | Theme | Description |
 |-------|-------------|
 | **Dark** | Default dark theme |
-| **Midnight** | Deep desaturated blue-grey with steel teal accent |
+| **Midnight** | Deep desaturated blue-gray with steel teal accent |
 | **Morning** | Soft warm light with sunrise palette |
 | **Solarized** | Low-contrast Solarized scientific palette |
 | **Gruvbox** | Retro warm earth tones |
-| **Warm Slate** | Muted warm-grey professional theme |
+| **Warm Slate** | Muted warm-gray professional theme |
 | **Miami** | Vibrant 1980s pink and teal |
 | **Horizon** | Warm neutral light with professional blue accent |
 | **Alphabet** | Light sky-blue blueprint |
@@ -119,14 +119,14 @@ Overrides are stored in your user settings and persist across sessions.
 You can hide devices from the canvas:
 
 - **Right-click > Hide**: Hides a single device.
-- **View > Filters > Hide Leaf Nodes**: Hides devices with one or fewer links.
+- **View > Filters > Hide Leaf Nodes**: Hides devices with at most one neighbor. Several links to the same neighbor count once, and a recorder is no neighbor.
 - **View > Filters > Hide Failed Nodes**: Hides isolated/unreachable devices.
-- **View > Filters > Hide Unconnected**: Hides devices with zero connected edges.
+- **View > Filters > Hide Unconnected**: Hides devices without a neighbor.
 - **View > Filters > Vendor**: Filter to show only a specific vendor. A submenu lists all discovered vendors; select one, or choose "All Vendors" to reset.
 - **View > Filters > Role**: Choose **ABRs Only** or **ASBRs Only**. Select **All Roles** to reset.
-- **View > Filters > Unhide All**: Resets all filters at once (also available in the bottom bar).
+- **View > Filters > Unhide All**: Switches all filters off, brings back every hidden device and area, and shows the recorders.
 
-Hidden nodes are indicated by an "Unhide (N)" badge in the bottom bar. Click it to restore all hidden nodes.
+A filter also applies to devices that appear later, for example when you check another area or open an area cloud. The clouds themselves stay. A saved layout keeps what you hid yourself, not what a filter hides. While devices are hidden, the bottom bar shows **Unhide (N)**. Click it to switch the filters off and bring them back; recorders stay as they were.
 
 ### Area Boundaries
 
@@ -198,19 +198,19 @@ The Activity Tray is a collapsible panel anchored to the bottom-left of the scre
 
 The tray has two tabs for all users, and a third admin-only tab:
 
-- **Events**: Live topology events (device/link additions, removals, state changes) and correlated incidents. Events arrive via WebSocket in real time. New events trigger a badge count and the list auto-scrolls to the latest entry.
+- **Events**: Live topology events (device/link additions, removals, state changes) and correlated incidents. The open list is read again every 15 seconds; an older page stays as it is. The events of an incident are told by its card. With a filter on a type, an entity or a router, the list shows every matching event by itself and no incident cards. A filter on a router includes the events of its links.
 - **Alerts**: Currently firing and acknowledged alerts with severity badges. Acknowledge or resolve alerts directly from this tab.
 - **Logs** (admin only): Real-time application log viewer streaming logs from all Osprey services (engine, API, collector-manager, SNMP poller, recorders). Includes level filtering (debug/info/warn/error), service filtering, and text search. Consecutive identical log messages are collapsed with a "(message repeated N times)" counter to reduce noise. Auto-scroll can be toggled on/off.
 
 > **Tip**: The Logs tab replaces the need for `journalctl` for day-to-day operational debugging directly from the browser.
 
-#### IS-IS Event Types
+#### What the events are about
 
-IS-IS topology changes generate events similar to OSPF but with IS-IS-specific types:
+The event list can be filtered on type; the types are grouped by what they are about.
 
-- **LSP Update**: An IS-IS Link State PDU was updated (analogous to OSPF LSA Update).
-- **LSP Purge**: An LSP was purged from the LSDB (analogous to LSA MaxAge).
-- **IS-IS Adjacency Change**: An IS-IS adjacency transitioned state (up/down).
-- **DIS Change**: The Designated Intermediate System changed on a broadcast segment (analogous to OSPF DR Change).
-
-These events appear in the Activity Tray, event history, and incident correlation alongside OSPF events.
+- **Devices, links and stub networks**: what the IGP lost, gained or changed, for OSPF, IS-IS and EIGRP alike. A new designated router (OSPF) or DIS (IS-IS) is *link DR changed*. A router that is still up in another area is told as such.
+- **BGP**: lost and returned sessions, prefixes offered with more than one origin AS, and your own AS offered back.
+- **Services**: EIGRP neighbors, MPLS TE tunnels, pseudowires, L3VPN and EVPN.
+- **Areas**: an area that no recorder sees any more, or sees in two halves, and its return.
+- **Recorder adjacency**: a GRE recorder of Osprey and its own router. These come at every start of a recorder, also after an upgrade of Osprey, and say nothing about the adjacencies between your routers.
+- **Database**: an LSA that was flushed, or an IS-IS LSP that was purged.

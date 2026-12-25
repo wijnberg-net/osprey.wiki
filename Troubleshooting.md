@@ -28,7 +28,7 @@ See [Reports](Reports#7-reports) for each report's requirements and [MPLS Discov
 3. Compare a known router and its neighbors with the map. Check that their areas are selected and that [node filters](View-Controls#hiding-nodes) are not hiding them.
 4. Check the discovery method's limits: SNMP depends on the router's MIBs and reachable devices; BGP-LS depends on the export and its completion status.
 
-Keep the distinction between collection failure and a network fault. Use [Collector Status](Setting-Up-Topology-Discovery#collector-status) to identify the source to investigate and [No Topology Data](#no-topology-data) for connection and service checks.
+A recorder that fails is not a fault in the network. [Collector Status](Setting-Up-Topology-Discovery#collector-status) helps you find the source to check, and [No Topology Data](#no-topology-data) the connection and the services.
 
 ### Path Incomplete or Unavailable
 
@@ -45,7 +45,7 @@ Follow [Failed Path Diagnostics](Device-and-Link-Inspection#failed-path-diagnost
 2. Identify the missing history: topology, interface utilization, BGP routes, or EIGRP forwarding samples. They are collected separately.
 3. For BGP Replay, check the BMP target's history mode and prefix filter. **Candidate paths** requires **full** history; a best-path history cannot reconstruct unrecorded alternatives.
 4. For EIGRP, read the sample time and per-router coverage. A missing sample differs from an observed empty routing table.
-5. Check [retention settings](Administration#retention-section). Utilization history is configured in the network's Enrichment panel. Longer retention preserves future data for longer; it does not restore records already removed.
+5. Check [retention settings](Administration#retention-section). For utilization that is **Interface Stats**. Longer retention preserves future data for longer; it does not restore records already removed.
 
 Some information has no historical view. For example, MPLS overlays are hidden during Time Travel, utilization coloring switches off, and available LSA header metadata remains live. See [Time Travel](Tools#time-travel) for the detailed limits.
 
@@ -65,15 +65,16 @@ Some information has no historical view. For example, MPLS overlays are hidden d
 - **"An account with this email already exists"**: a local account uses this email as its username and email-linking is off (default). An admin can enable **Link SSO sign-ins to existing accounts by email** in System Settings > Authentication — after reading the warning — or rename/remove the local account.
 - **The provider button is missing on the login page**: the provider is disabled, or **External URL** is not set (check the provider's **Test** results and System Settings > Authentication).
 - **Redirect lands on an IdP error page**: the Redirect URI registered at the IdP does not match the one shown in the provider form (it changes when External URL changes).
-- **Password form is gone**: the local-login policy is `admins_only` (click "Sign in with username") or `disabled` (administrators: browse to `/?local=1`). Recovery without any working admin: `osprey auth enable-local-login` on the Osprey host.
+- **Password form is gone**: the local-login policy is `admins_only` (click "Sign in with username") or `disabled` (administrators: browse to `/?local=1`). Recovery without any working admin: `sudo osprey auth enable-local-login` on the Osprey host.
 
 ### No Topology Data
 
 - **Check sources**: Expand the area's **GRE**, **SNMP**, or **BGP-LS** badge. Check both process status and data freshness. A running process alone does not prove current topology coverage.
-- **GRE tunnels**: Ensure the remote router has a matching GRE tunnel configured and the IGP is enabled on the tunnel interface. For OSPF, check `show ip ospf neighbor`. For IS-IS, check `show clns neighbor` or `show isis adjacency`. Verify IP connectivity between the Osprey server and the router's GRE endpoint (`ping`).
+- **GRE recorder with "No data"**: Osprey has its side of the tunnel up and the router does not answer. That is so until the router is configured, and also when an address, a timer, the MTU or the authentication differs.
+- **GRE tunnels**: Ensure the remote router has a matching GRE tunnel configured and the IGP is enabled on the tunnel interface. For OSPF, check `show ip ospf neighbor`. For IS-IS, check `show clns neighbor` or `show isis adjacency`. Verify IP connectivity between the Osprey server and the router's GRE endpoint (`ping`). When the recorder reports *gre.local … is not an address of this host*, set **GRE Local** to the address that the message names: Osprey can send only from an address the server itself has, so not from one before a NAT.
 - **SNMP discovery**: Verify SNMP is reachable from the Osprey server: `snmpwalk -v2c -c community target-ip 1.3.6.1.2.1.1.1`. Check firewall rules for UDP 161. For SNMPv3, verify that engine ID, username, auth, and privacy settings match exactly.
-- **Collector manager logs**: `sudo journalctl -u osprey-collector-manager -f` -- look for "starting collector" or error messages.
-- **Engine logs**: `sudo journalctl -u osprey-engine -f` -- look for snapshot processing messages ("processing snapshot for area...").
+- **Collector manager logs**: `sudo journalctl -u osprey-collector-manager -f` -- look for "starting new collector" or error messages.
+- **Engine logs**: `sudo journalctl -u osprey-engine -f` -- look for "topology snapshot processed" with the name of the area; it is written when something changed.
 - **NATS connectivity**: Verify NATS is running: `sudo systemctl status nats-server`. Check that both the engine and collector-manager can connect (look for "connected to NATS" in their logs).
 - **Hierarchy mismatch**: If you deleted and re-created hierarchy entities (networks, areas), inspect the recorder/status rows beneath the affected area in the hierarchy sidebar. Expand the area to find a recorder that still references the old scope, then edit, disable or delete it there.
 
@@ -88,21 +89,21 @@ Some information has no historical view. For example, MPLS overlays are hidden d
 
 ### No BGP Data
 
-- **BMP target status**: Check the sidebar under the BGP protocol instance -- each target shows a status indicator (green = connected, grey = pending, red = error). Alternatively, check via `GET /api/v1/bgp/targets`. If `pending`, the router hasn't connected yet.
+- **BMP target status**: Check the sidebar under the BGP protocol instance -- each target shows a status indicator (green = connected, gray = pending, red = error). Alternatively, check via `GET /api/v1/bgp/targets`. If `pending`, the router hasn't connected yet. *Router unknown · not stored* means that the feed arrives and Osprey has not discovered the router itself: discover its area first, and the feed starts again by itself.
 - **Router BMP config**: Verify the router is configured to send BMP to the correct IP and port (default TCP 11019). Check `show bmp server` or equivalent on the router.
 - **Firewall**: Ensure TCP 11019 is open inbound to the Osprey server from the router's management IP.
 - **Connection filtering**: The BMP server only accepts connections from IPs matching registered BMP targets (`bmp_target.router_ip`). The optional `bmp.allowed_cidrs` in `osprey.yaml` adds an additional CIDR allowlist filter on top of this. If `bmp.allow_nat_fallback` is enabled, connections from unknown IPs are accepted and correlated by BMP sysName instead.
 - **RIB mode**: If the BMP target's RIB mode is set to `none`, peers are tracked but no routes are processed. Change to `loc_rib` or `adj_rib_in_post` to see route data.
 - **BMP server logs**: `sudo journalctl -u osprey-bmp-server -f` -- look for "BMP Peer Up", Route Monitoring activity, End-of-RIB where the selected source/RIB mode defines it, or error messages.
-- **Engine logs**: `sudo journalctl -u osprey-engine -f` -- look for persisted BGP best-path deltas and, for BGP-LS, observed or quiet-inferred initial-dump completion.
-- **Peers show but no routes**: Initial dump time depends on the exporter and table size. Confirm that Route Monitoring messages are arriving and that the target's RIB mode is not `none`. Do not wait indefinitely for End-of-RIB: some exporters omit it, and Loc-RIB has no completion marker. BGP-LS can infer completion from a quiet window unless **Require observed End-of-RIB** is enabled. With `adj_rib_in_post`, routes appear only after the router sends Route Monitoring messages.
+- **Engine logs**: `sudo journalctl -u osprey-engine -f` -- look for stored changes of BGP best paths and, for BGP-LS, for the end of the first transfer.
+- **Peers show but no routes**: A large table takes time, also depending on the router. Check that Route Monitoring messages arrive and that the RIB mode of the target is not `none`. Do not wait for End-of-RIB: some routers never send it, and Loc-RIB has none. For BGP-LS, Osprey takes the transfer as complete when no more updates come, unless **Wait for End-of-RIB** is enabled.
 
 ### Stale Devices Won't Disappear
 
 Unreachable devices remain visible for the configured retention period (default 7 days). To change this:
 
 - **Admin > System Settings > Topology > Stale Device Retention**: Reduce the hours (minimum 1 hour). Note that setting this below 24 hours risks removing devices during brief maintenance windows.
-- **Manual deletion**: Right-click a stale or down device on the canvas and select **Delete device** (admin only). This permanently removes the device from the database.
+- **Manual deletion**: Right-click a stale or down device on the canvas and select **Delete** (administrators and engineers). This permanently removes the device from the database.
 
 ### Stale Devices Reappearing After Deletion
 
@@ -118,7 +119,7 @@ The System Health popover shows heartbeat-based liveness for backend services. I
 - Check the service logs for errors: `sudo journalctl -u osprey-engine -n 50`.
 - Verify NATS is running -- heartbeats are published via NATS, so a NATS outage will cause all three services to appear down.
 - After restarting a stopped service, its status recovers to "Healthy" within ~15 seconds (the heartbeat interval).
-- The engine is treated as critical -- if it is unhealthy, the overall system status degrades to "Degraded" in the status bar.
+- While one of these services is down, the overall system status in the status bar is "Degraded".
 
 ### WebSocket Disconnections
 
@@ -153,8 +154,8 @@ sudo -u postgres psql -l | grep osprey
 # Check the database locally as the PostgreSQL administrator
 sudo -u postgres psql -d osprey -c "SELECT 1;"
 
-# Run migrations manually (use the password from /etc/osprey/osprey.env)
-/usr/bin/osprey migrate --db-url "postgres://osprey:PASSWORD@localhost:5432/osprey?sslmode=disable"
+# Run migrations manually, with the services stopped
+sudo osprey migrate
 
 # Check migration state
 sudo -u postgres psql osprey -c "SELECT version, dirty FROM schema_migrations;"
@@ -192,6 +193,8 @@ Common error messages and solutions:
 | `YAML parse error` | Syntax error in config | Validate: `python3 -c "import yaml; yaml.safe_load(open('/etc/osprey/osprey.yaml'))"` |
 | `invalid JWT secret` | Secret too short | Generate a new one: `openssl rand -base64 32` and update `/etc/osprey/osprey.env`. |
 | `encryption_key not set` warning | No encryption key configured | Generate: `openssl rand -base64 32` and set `OSPREY_ENCRYPTION_KEY` in `/etc/osprey/osprey.env`. Restart services — existing plaintext credentials are encrypted automatically on startup. |
+| `OSPREY_ENCRYPTION_KEY is not a usable key` | The value is not a base64-encoded key of 32 bytes | Put the original key back. If there never was one, generate it: `openssl rand -base64 32`. |
+| `stored credentials cannot be read` | The encryption key is missing or is not the one the credentials were stored with, for example after a restore on another machine | Put the original `OSPREY_ENCRYPTION_KEY` back and restart the services, or enter the credentials again. |
 
 ### NATS Issues
 
@@ -236,8 +239,8 @@ Common issues:
 ### Performance
 
 - **Large topologies**: Start with **Area Cloud Overview** or select fewer areas. Hide unnecessary labels and area boundaries. Use **Geometric** for grid placement if that makes the view easier to read; arranging many nodes can still be expensive.
-- **SNMP polling**: For a non-critical network, open its **Enrichment** panel from the sidebar and increase **Advanced > Counter poll interval**. The default 5-minute interval works well for most deployments. Consider increasing the per-network PDU timeout for high-latency WAN devices.
-- **Event and snapshot retention**: Reduce retention in System Settings if disk space is constrained. Events default to 90 days; snapshots default to 30 days.
+- **SNMP polling**: For a non-critical network, open its **Enrichment** panel from the sidebar and increase **Interval** on the **Interface Statistics** card. The default 5-minute interval works well for most deployments. Consider increasing the per-network PDU timeout for high-latency WAN devices.
+- **Event and snapshot retention**: Reduce retention in System Settings if disk space is constrained. Events and snapshots both default to 90 days.
 - **Browser memory**: Close or minimize the Link Detail Panel when not actively monitoring traffic (it triggers 10-second boosted polling). Hide unnecessary columns in report panels. Minimized panels retain their state and pause active polling. For very large topologies, use filters (View > Filters) to reduce the number of rendered nodes.
 - **Database growth**: The largest tables are typically `topology_event` and `topology_snapshot`. Monitor database size with: `sudo -u postgres psql osprey -c "SELECT pg_size_pretty(pg_database_size('osprey'));"`. The retention settings in System Settings control automatic purging.
 - **SNMP poller concurrency**: One poller service handles targets concurrently and spreads their polling times. If polling cannot keep up, increase per-network intervals and tune PDU timeouts/retries. Do **not** start multiple poller instances: each instance would poll the same targets and duplicate collection.

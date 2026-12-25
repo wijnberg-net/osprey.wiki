@@ -2,7 +2,7 @@
 
 The topology canvas shows devices as nodes and routing adjacencies as links. Select areas in the sidebar to choose what to display. Changes arrive automatically: affected elements briefly flash, and a notification summarizes the update.
 
-![The topology canvas: routers coloured by area, the minimap bottom-right, and the bottom bar with layout selector, overlay pills and topology counts](images/ug-07-canvas.webp)
+![The topology canvas: routers colored by area, the minimap bottom-right, and the bottom bar with layout selector, overlay pills and topology counts](images/ug-07-canvas.webp)
 
 ### Navigation
 
@@ -30,61 +30,63 @@ The sidebar is resizable -- drag its right edge. Toggle it via **View > Sidebar*
 
 ### Context Menu (Right-Click)
 
-Right-click a device to access a categorized context menu with section headers:
+Right-click a device for its context menu. What it offers depends on the device, your role, and whether you view the live network:
 
 ![The node context menu, grouping the per-device actions under section headers](images/ug-08-context-menu.webp)
 
-**Inspect** section:
+**Inspect**:
 
 | Action | Description |
 |--------|-------------|
 | Inspect | Open the Node Detail Panel |
 | Show events | Open Activity Tray filtered to this device |
-| Show routing table | Open the IGP routing table viewer for this device (OSPF, IS-IS or EIGRP routes, labelled in each area's own vocabulary) |
+| Show routing table | Open the IGP routing table viewer for this device (OSPF, IS-IS or EIGRP routes, labeled in each area's own vocabulary) |
 | Show neighbors | Open the Neighbor Table panel for this device |
 | View timeline | Open chronological event history for this device |
-| SPF tree from here | View the Dijkstra shortest-path tree rooted at this device (see [SPF Tree](Device-and-Link-Inspection#spf-tree)) |
+| SPF tree from here | View the Dijkstra shortest-path tree rooted at this device (see [SPF Tree](Device-and-Link-Inspection#spf-tree)). A device in several areas offers a choice of area |
+| EIGRP topology from here | On a device that runs EIGRP: its EIGRP neighbors, on a panel of its own |
 
-**Routing** section:
+**Routing**:
 
 | Action | Description |
 |--------|-------------|
 | Set as route source | Mark as SPF path source (green highlight) |
 | Set as route destination | Mark as SPF path destination (red highlight) |
 
-**Layout** section:
+**Layout** submenu (applies to all selected devices when you selected more than one):
 
 | Action | Description |
 |--------|-------------|
-| Hide [device name] | Remove from canvas (reversible via Unhide All) |
+| Hide [device name] | Remove from the canvas. **Unhide (N)** in the bottom bar and **View > Filters > Unhide All** bring it back |
 | Re-layout neighbors | Reapply layout to this device and its direct neighbors using the fCoSE algorithm. If multiple nodes are selected, this becomes "Re-layout N selected" and applies to all selected nodes. |
+| Rotate right / Rotate left | With several nodes selected: turn the selection 90 degrees |
 
-**Icons** section:
+**Icons** submenu:
 
 | Action | Description |
 |--------|-------------|
 | Change icon... | Override this device's icon from the Icon Library |
 | Reset icon | Revert to the default icon for this device type |
 
-**Connect** section:
+**Connect**:
 
 | Action | Description |
 |--------|-------------|
 | SSH to [device name] | Open an SSH terminal session to this device (administrators and engineers only; live mode, enabled SSH proxy and IPv4 router ID required) |
 
-**Export** section (when 1+ nodes selected):
+**Export** submenu (when one or more nodes are selected; with one, it carries the name of the device):
 
 | Action | Description |
 |--------|-------------|
-| Export N selected > PNG | Export selected nodes and mutual edges as a PNG image |
-| Export N selected > SVG | Export selected nodes and mutual edges as a vector SVG |
-| Export N selected > Visio | Export selected nodes and mutual edges as a .vsdx file |
+| Export N selected > PNG image | Export selected nodes and mutual edges as a PNG image |
+| Export N selected > SVG image | Export selected nodes and mutual edges as a vector SVG |
+| Export N selected > Visio diagram | Export selected nodes and mutual edges as a .vsdx file |
 
 **Danger zone** (below a separator):
 
 | Action | Description |
 |--------|-------------|
-| Delete [device name] | Permanently remove the device from the topology. Admin only; enabled only when the device is stale or all its connected links are down. Requires confirmation. |
+| Delete [device name] | Permanently remove the device from the topology. Administrators and engineers only; enabled only when the device is stale or all its connected links are down. Requires confirmation. |
 
 Right-click a link for:
 
@@ -93,7 +95,8 @@ Right-click a link for:
 | Inspect link | Open the Link Detail Panel |
 | Show events | Open Activity Tray filtered to this link |
 | View timeline | Open chronological event history for this link |
-| Delete link | Permanently remove the link. Admin only; enabled only when the link is down or stale. Requires confirmation. |
+| Traffic: [interface] | Open the traffic graph of the interface at that end, when it is known |
+| Delete link | Permanently remove the link. Administrators and engineers only; enabled only when the link is down or stale. Requires confirmation. |
 
 ### Layout
 
@@ -193,51 +196,41 @@ The L2 toggle button in the toolbar renders discovered switches and L2 adjacenci
 
 When viewing large multi-area topologies, Osprey can display an aggregated "cloud view" that shows each area as a stylized cumulus cloud instead of rendering every individual device. This provides a high-level overview of inter-area connectivity without overwhelming the canvas with hundreds of nodes.
 
+Clouds stand for the areas of one routing process: the one of which you last checked an area. Devices of the other checked processes keep their normal place on the canvas.
+
 **Activating cloud view:**
 
-- **Automatic**: When 10 or more areas are checked in the sidebar, cloud view activates automatically. The threshold is configurable via **Admin > System Settings > Display > Area cloud auto-threshold**.
+- **Automatic**: When 10 or more areas are checked in the sidebar, cloud view activates automatically. The threshold is configurable via **Admin > System Settings > Display > Area Cloud Auto-threshold**.
 - **Manual**: Toggle **View > Area Cloud Overview** or click the cloud icon in the toolbar to switch between cloud view and full topology.
 - **Per-user preference**: Your explicit toggle overrides the auto-threshold until you reset it.
 
 **Cloud appearance:**
 
 - Each area appears as a colored cumulus cloud shape, sized proportionally to its device count (200-440px based on log scale).
-- The cloud label shows the area ID, device count, and alert count (if any).
+- The cloud label is the area's name, or its area ID. Hover the cloud for its counts.
 - Cloud border style indicates area type: solid for normal areas, dashed for stub, dot-dash for NSSA, long-dash for totally stubby.
-- Health status is indicated by border color: green (healthy), yellow (warning), red (critical).
+- A colored glow around the cloud shows its health: yellow for a warning, red for critical, gray for unknown. A healthy area has no glow.
 
-**Inter-area edges:**
+**Between the clouds:**
 
-- Bundled edges connect clouds that share ABRs. Edge thickness scales with the number of ABRs.
-- Hover an edge to see the connected areas and ABR count.
-- Virtual link edges are labeled "VL" with a distinctive style.
-
-**ABR nodes:**
-
-- ABRs appear as smaller nodes between the clouds they connect.
-- ABR labels show hostname (or router ID if no hostname).
-- ABR role badges indicate: ABR, ASBR, L1/L2, or combined roles.
+- One line stands for all links between two clouds. With more than one link it carries the number, such as **3×**.
+- An area border router belongs to one cloud: that of the backbone when the backbone is checked. The line from that cloud to another area is made of the links it has in that area.
+- When one of the two clouds is expanded, you see the links themselves, with their labels.
 
 **Interacting with clouds:**
 | Action | Result |
 |--------|--------|
-| **Single-click** | Opens the Area Detail Panel showing device/link counts, health, alerts, and connected ABRs |
-| **Double-click** | Expands the cloud in place, revealing all devices inside with animated transition |
-| **Right-click** | Context menu: Expand/Collapse, Open Detail Panel, Hide Area, Open LSDB |
+| **Single-click** | Opens the Area Detail Panel showing device/link counts, health, alerts, and connected ABRs. Health is a warning when no recorder updates the area any more, and **unknown** when no router is known in it |
+| **Double-click** | Expands the cloud in place and shows the devices inside |
+| **Right-click** | Context menu: **Expand area** or **Collapse area**, **Open area detail panel**, **Hide this area**, and for OSPF **Open LSDB Browser**. **Unhide** in the bottom bar brings a hidden area back |
 | **Hover** | After a short, deliberate pause, shows a popup with area stats: devices, intra-area links, inter-area edges, ABRs, alerts (hidden while a context menu is open) |
 
 **Expanded clouds:**
 
 - When you double-click a cloud, it expands to show the area's devices rendered inside a dashed hull boundary.
-- The cloud background fades out and child nodes fade in over 250ms (two-phase animation).
-- Double-click again to collapse back to the cloud view.
-- Use the context menu's "Collapse area" or press **Escape** to collapse all expanded areas.
+- Double-click its border, its label or a device inside it to collapse it again, or use **Collapse area** in the context menu.
+- With the keyboard focus on a cloud, **Escape** collapses all expanded areas.
 - Expansion state is preserved while in cloud view but resets when switching to full topology.
-
-**Performance:**
-
-- Animations are skipped when more than 3 areas are expanded simultaneously.
-- Osprey respects your browser or operating system preference for reduced motion.
 
 **Accessibility:**
 
@@ -278,7 +271,7 @@ Exports the canvas as a scalable vector graphic:
 
 **Topology > Export as Visio**
 
-Generates a native Microsoft Visio (.vsdx) file that reproduces the on-screen topology almost exactly (background and grid excluded):
+Generates a native Microsoft Visio (.vsdx) file that reproduces the on-screen topology almost exactly (background and grid excluded). In time travel the file holds the topology of the chosen time, which is in its name. When an export fails, a message at the bottom of the map says why.
 
 - **Canvas-faithful geometry**: the browser captures the live layout — exact edge curves (including parallel/LAG bows), border-clipped endpoints, and area-boundary hulls — and the server reproduces them. Links are true bezier curves, not straight lines.
 - **Edge-label chips**: cost, interface names and subnets render as the canvas's labels, rotated along each link and kept upright.

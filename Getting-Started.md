@@ -1,5 +1,12 @@
 ## 1. Getting Started
 
+### System Requirements
+
+- **Server**: Debian 12 or 13, or Ubuntu 24.04 or later, on x86-64 (a processor with AVX2). A container works too; see [LXC](#lxc-containers-proxmox).
+- **Memory and disk**: the number of BGP routes decides, more than the number of routers. Without BGP the five services use a few hundred megabytes. With full internet tables, plan 16 GB of memory for up to four BMP sessions without full history, 32 GB for up to eight sessions with it, and 64 GB for twenty or more. The traffic history is the largest part of the database in most networks: about 5.6 kB per port per day. By default Osprey keeps 30 days and removes whole months, so up to 61 days are stored.
+- **Browser**: a current one. Osprey is tested in Chrome.
+- **Network**: from Osprey to the routers UDP 161 (SNMP), IP protocol 47 (GRE) where you use tunnels, and TCP 22 for the terminal; from the routers to Osprey TCP 11019 (BMP) and, for GRE, protocol 47; from your browser TCP 443. A direct BGP-LS peer needs TCP 179 from Osprey to the router.
+
 ### Installation
 
 #### Debian Package (recommended for production)
@@ -71,21 +78,22 @@ When upgrading Osprey (installing a newer `.deb` package):
 1. The postinst script automatically runs database migrations.
 2. All five services are restarted.
 3. Existing configuration in `/etc/osprey/osprey.yaml` and `/etc/osprey/osprey.env` is preserved (these are conffiles).
-4. If a migration fails, the error is printed but the package install continues. Run migrations manually after fixing the issue.
+4. If a migration fails, the package install continues, but the summary says that the database was not updated and gives the commands to run once the cause is solved. Until then **System Health** shows the database as **Needs attention** with the reason, because answers can be wrong.
 
-Existing IS-IS crawlers are not converted during an upgrade: a parent bootstraps only with
-its own **Bootstrap strict per-area recorders** opt-in, which is added by default to new
-multi-level recorders only. The shipped configuration enables the global
-`snmp.isis_bootstrap_enabled` switch. An upgrade replaces an unmodified `osprey.yaml`. For an
-edited file, dpkg asks which version to keep; its default keeps your file and its value. For
-an unattended upgrade, pass `--force-confdef --force-confold` so dpkg takes that default
-without asking. A missing key leaves the switch off. Before
-downgrading after a completed IS-IS handoff,
-follow the rollback procedure in [IS-IS bootstrap to strict per-area recorders](Setting-Up-Topology-Discovery#is-is-bootstrap-to-strict-per-area-recorders).
+An upgrade does not change how an existing IS-IS recorder works. Only a multi-level recorder with
+**Bootstrap strict per-area recorders** checked is split into a recorder per area; new multi-level
+recorders have it checked, older ones do not. The switch for the whole installation is
+`snmp.isis_bootstrap_enabled` in `osprey.yaml`, which is on in the shipped file and off when the key
+is missing.
 
-When upgrading a release that left completed IS-IS bootstrap children read-only, Osprey checks each group before giving it normal management controls. Recorder changes can briefly wait during this conversion. If a request times out, check the result before submitting it again.
+An upgrade replaces `osprey.yaml` when you never changed it. For a changed file, dpkg asks which
+version to keep; its default keeps yours. For an unattended upgrade, pass
+`--force-confdef --force-confold` so that dpkg takes that default without asking.
 
-A child group that fails validation remains **Managed**. Check the collector-manager log and, if using Prometheus, `osprey_manager_isis_bootstrap_ownership_pending`.
+Before you downgrade after such a split, follow the rollback procedure in
+[IS-IS bootstrap to strict per-area recorders](Setting-Up-Topology-Discovery#is-is-bootstrap-to-strict-per-area-recorders).
+
+An older release kept the recorders made by a split read-only. An upgrade makes them ordinary recorders, after a check of each group. A change to a recorder can wait a moment while that runs: if a request times out, look at the result before you send it again. A group that does not pass the check stays **Managed**; the collector-manager log says why, and Prometheus has `osprey_manager_isis_bootstrap_ownership_pending`.
 
 ```bash
 # Upgrade
@@ -94,9 +102,30 @@ sudo apt install ./osprey_<new-version>_amd64.deb
 # Verify the target and all five services after upgrade
 systemctl status osprey.target 'osprey-*.service'
 
-# If migrations failed, run manually
-source /etc/osprey/osprey.env
-/usr/bin/osprey migrate --db-url "postgres://osprey:${OSPREY_DB_PASSWORD}@localhost:5432/osprey?sslmode=disable"
+# If migrations failed: solve the cause, then
+sudo osprey migrate
+sudo systemctl restart osprey.target
+```
+
+### Using Your Own Certificate
+
+The installer makes a self-signed certificate, for which every browser warns. To use your own:
+
+1. Put the certificate, followed by any intermediate certificates, in `/etc/osprey/certs/osprey.crt` and the private key in `/etc/osprey/certs/osprey.key`. Keep a copy of the old files.
+2. Protect the key: `sudo chown root:osprey /etc/osprey/certs/osprey.key && sudo chmod 0640 /etc/osprey/certs/osprey.key`
+3. Check and load it: `sudo nginx -t && sudo systemctl reload nginx`
+
+An upgrade does not replace these files. Osprey does not renew a certificate: when yours comes from a service that does, let it reload nginx afterwards.
+
+### Removing Osprey
+
+`sudo apt remove osprey` stops the services and leaves the configuration, the secrets and the database in place; installing the package again continues with them.
+
+`sudo apt purge osprey` also deletes `/etc/osprey`, with the encryption key and the TLS certificate. The database stays, but the stored credentials in it cannot be read without that key. Save `/etc/osprey/osprey.env` first if you want to use the database again. To delete the database as well:
+
+```bash
+sudo -u postgres dropdb osprey
+sudo -u postgres dropuser osprey
 ```
 
 ### First Login
@@ -125,7 +154,7 @@ Click the **shield icon** in the top-right header to open **Account Security**. 
 
 Password-based sign-in can use a time-based one-time code (TOTP) as a second factor. In the **Account Security** panel (shield icon), click **Enable**: scan the QR code with an authenticator app (or type the key manually), enter the 6-digit code to confirm, and **save the recovery codes** shown once — each works a single time if you lose your device. At the next sign-in, after your password you'll be asked for the code (or a recovery code).
 
-- MFA can be made **mandatory for chosen roles** in **Admin > System Settings > Authentication** (`auth.mfa.required_roles`); users in those roles are prompted to enroll.
+- MFA can be made **mandatory for chosen roles** in **Admin > System Settings > Authentication** (`auth.mfa.required_roles`); users in those roles set up an authenticator at their next sign-in.
 - **Admins** can clear a user's second factor (lost device) with **Reset MFA** in User Management; the user re-enrolls at next sign-in.
 - Single sign-on accounts do their second factor at the identity provider, not in Osprey.
 

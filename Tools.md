@@ -21,12 +21,12 @@ View the network topology at any historical point:
 1. Activate Time Travel to show the time scrubber bar at the bottom of the screen.
 2. The bar has transport controls: skip backward/forward, step, play/pause.
 3. Adjust playback speed (0.5x to 10x) and the time window (1h–30d or a custom range).
-4. Drag the scrubber slider to any point in time.
+4. Drag the scrubber slider to any point in time. The map shows the state that held at that time, also when it was recorded before the period on the bar. The slider does not go further back than the first recorded state.
 5. The topology canvas reconstructs the historical state from snapshots.
 6. A blue tint and **TIME TRAVEL** label on the bar indicate you're viewing historical data (amber = simulation).
 7. Click the green **Go Live** button to return to real-time.
 
-![The Time Travel bar: transport controls, playback speed, time-window buttons, the snapshot scrubber with one dot per snapshot, the selected timestamp and the Go Live button](images/ug-19-timetravel.webp)
+![The Time Travel bar: transport controls, playback speed, time-window buttons, the snapshot scrubber with a dot where snapshots were recorded, the selected timestamp and the Go Live button](images/ug-19-timetravel.webp)
 
 Keyboard shortcuts while in Time Travel mode: `Space` (play/pause), `Left arrow` (step backward), `Right arrow` (step forward).
 
@@ -43,19 +43,21 @@ When time travel is active, the **Node Detail Panel** and **Link Detail Panel** 
 **History coverage and limits:**
 
 - **Utilization coloring switches off.** View > Color > By Utilization drops its colors at a historical time — the canvas deliberately does not paint today's traffic onto yesterday's topology. Blank means *not available at this time*, not *no traffic*. Per-link utilization history is still available in the Link Detail Panel's charts, with the playback marker.
+- **The sidebar shows the recorders of now.** While the map shows another time, it carries the badge **Data of now**.
+- **Some panels have no history.** While the map shows another time, a panel with **Data of now** in its title bar shows the network as it is now: **Single Points of Failure**, **Neighbor Table**, **IP Conflicts**, **Best Practices**, **Software Versions**, the timer and MTU checks, **Route Deviations**, and the EIGRP, L2, BGP-LS and service panels. **Routing Stability** and **Congestion Trend** carry it too: their period ends now. In the Node Detail Panel this holds for the **Interfaces** and **EIGRP** tabs, which say so, and for the alerts.
 - **LSA header metadata stays live.** The LSDB browser reconstructs LSAs and routes as of the selected time, but age/sequence/checksum have no history; a banner in the browser says they keep live values.
 - **An analysis says which recorded state it used.** A path, a routing table, an SPF tree, a topology comparison, a simulation result and a failure assessment at a historical time are computed from the newest snapshot of each area at or before that time. Under the result, **Recorded state used** lists per kind of data whether it is as recorded at that time, today's records that already existed then, or today's data. A line above it names what is today's data in the answer, for example interfaces on a path or the traffic load of a traffic estimate.
-- **A recorded stale warning** names areas marked stale at the selected time. A snapshot can still exist for such an area. The absence of a warning does not guarantee fresh data.
+- **A recorded stale warning** names areas that nobody watched at the selected time: every recorder of the area was silent for ten minutes or longer, or Osprey itself was not running. The map then shows what was known before. Osprey records this from version 1.6 on; for an earlier time, the absence of a warning does not say that it watched.
 - **An area without a snapshot is left out.** When an area in scope has no snapshot at the selected time, the analysis is computed without it and a warning says how many areas were left out. Open **Recorded state used** to see their identifiers. **Current label** shows the network, AS, routing domain, protocol instance and area from the last successful sidebar refresh. The area may have had a different name at the selected time. Such a result is not the network of that time: a path can be missing or take another way, and a router of that area is reported as not found. In a topology comparison, everything in an area that is missing on the earlier side is listed as added without having been compared; the dialog says so.
 - **A router's routing table at a time covers the areas it was recorded in.** Opened for one router without choosing an area, the table is computed from the areas whose snapshot of that time holds the router, and the note under it says so. An area the router belongs to today is not assumed to have been its area then: when that area has no snapshot holding the router at the selected time, its routes are simply not in the table, without a warning. A router that no snapshot of that time holds gets the message that its areas at that time are not recorded, which is not an empty routing table.
 - **Nothing recorded is not an empty result.** At a time for which no topology was recorded, the path panel says the path was **not computed** and the routing table says it was **not recorded at this time**, instead of "No forward path" or zero routes. With areas left out, "No forward path" and "No routes computed" add **in the areas with a snapshot**.
-- **EIGRP history is sampled.** The path and routing-table panels distinguish an exact sample, equal observations before and after the selected time, and an earlier sample still within its freshness period. Missing router data makes the affected direction or segment partial or unavailable. An observed empty table and missing coverage are different results. Optional ECMP branches can have less coverage than the primary path.
+- **EIGRP history consists of samples.** The path and routing-table panels say whether the answer comes from a sample of that moment, from equal samples before and after it, or from an earlier one that is still recent enough. When the data of a router is missing, the path is partial or not available. An empty table that was read is something else than a table that was not. The extra equal-cost paths can have less history than the first one.
 
 **Combining Time Travel and Simulation:** Click the clock in Simulation, or the gear in Time Travel. Your selected time is preserved. A combined bar shows both mode labels, and moving through history reapplies the simulated changes to each snapshot.
 
 **Go Live** exits both modes. Its dropdown also offers **Exit Time Travel** to keep simulating, or **Exit Simulation** to keep viewing history.
 
-For EIGRP simulations, each surviving path retains its own sample time and coverage. Promoting a recorded ECMP alternative does not make it a fresh observation. The explanation identifies it as an installed alternative from the selected historical sample.
+In an EIGRP simulation, each path that survives keeps the time of its own sample. When an equal-cost path takes over, the explanation says from which sample it comes.
 
 ### Refresh DNS
 
@@ -85,12 +87,12 @@ When activated, the canvas displays an amber overlay border and a **"SIMULATION"
 
 **Simulating failures and cost changes:**
 
-- **Right-click a link** and select **Simulate Failure** to take the link down in the simulation, or **Change Cost...** to edit that edge's OSPF cost.
+- **Right-click a link** and select **Simulate Failure** to take the link down in the simulation, or **Change Cost...** to edit the cost of that link. When several protocols run on the link, **Applies to** shows the cost of each and lets you change one of them; **Every protocol** changes them all.
 - **Right-click a node** and select **Simulate Node Failure** to take the device and all its links down.
 
 **BGP peer failure:**
 
-- **Right-click a device** and select **Simulate BGP peer failure...** to open the peer picker pre-filtered to that device's own BGP sessions, or click **B Peer Failure** in the Mutations tab action bar to pick from every peer in scope.
+- **Right-click a device** and select **Simulate BGP peer failure...** to open the peer picker pre-filtered to that device's own BGP sessions, or click **BGP peer failure…** in the Mutations tab action bar to pick from every peer in scope.
 - Peers are grouped by AS number with select-all per group, a search box, and impact badges giving an at-a-glance count per peer of the best paths lost when it fails, on every router of the AS that loses one. The picker checks two peers at a time. “Impact busy”, “Impact too large” and “Impact unavailable” mean the picker has no estimate. You can still select the peer. If your session expires while the badges load, the picker stops asking: the remaining peers read “Impact not estimated” and one line asks you to sign in again. It does not retry by itself.
 - Select one or more peers to add them as mutations; the simulation treats each as a downed BGP session. The peer list itself is time-travel aware (fetched as of the selected time), but impact badges are live-only and hidden during time travel -- the picker computes them on today's routing table. The What-if on a peer row of the BGP Peers report does follow the selected time. As of a selected time, a session recorded without its session ID is listed but cannot be selected, for the same reason.
 - **Include BGP** checkbox (next to the peer-failure button): when enabled, simulations also model BGP hot-potato exit changes and the redistribution of a failed peer's traffic on top of the IGP-only impact. A hot-potato exit change is shown, but its traffic is not projected onto links: interface counters give the traffic of an exit, not the share of the prefixes that move.
@@ -122,6 +124,8 @@ When activated, the canvas displays an amber overlay border and a **"SIMULATION"
 
 Manage persistent SRLG definitions that can be reused across simulation sessions. Open via **Admin > Monitoring > SRLG Groups...**. Select a network, then create/edit/delete SRLG groups with named link members. Each SRLG is scoped to a single network and stores its member links in the database. These groups appear in the "Load Saved SRLG" dropdown during simulation.
 
+A link that leaves the topology, because it was gone longer than the retention or its source was switched off, keeps its place in the group. The list shows such links as **not in the topology**, the form names their routers, and a link is a member again when it returns. Tick **Take them out of the group** to give them up.
+
 **Simulation panel:**
 
 The **instance selector** at the left of the tab bar chooses the protocol instance being simulated. The canvas can display several instances, but a simulation evaluates one at a time.
@@ -152,7 +156,7 @@ Open **Tools > Simulation > Impact** after adding changes. Review isolated devic
 
 Isolated devices are the routers outside the largest part of the network that remains. When a scenario leaves parts of the same size, such as a ring cut at two opposite links, neither half is the network: it is partitioned. Osprey then lists the half that does not hold the lowest router ID, so the same scenario gives the same list every time. The failure assessment and the dependency analysis follow the same rule.
 
-Compare before and after values and inspect the affected links. An estimate depends on the available traffic measurements and model; it does not guarantee spare capacity during a real change. Where BGP traffic is estimated from prefix counts, read that label before treating the value as measured traffic. An interface that would take over BGP traffic but has no traffic measurement yet is not listed, and the notes say so: without its present load, its utilization would be a guess. The traffic it would take over still shows on the links towards it.
+Compare before and after values and inspect the affected links. Osprey measures the load of each link but not who sends it to whom, so it looks for demands between routers that explain the load of every measured link and moves those along the new paths. Which paths move, and how much the failed link carried, is certain; how that traffic divides is an estimate. Typically four fifths of it lands on the right link, and less where a few routers send nearly all traffic. It does not guarantee spare capacity during a real change. Where BGP traffic is estimated from prefix counts, read that label before treating the value as measured traffic. An interface that would take over BGP traffic but has no traffic measurement yet is not listed, and the notes say so: without its present load, its utilization would be a guess. The traffic it would take over still shows on the links towards it.
 
 If the result seems unexpectedly empty, check the selected instance, enabled mutations, discovery coverage, and available traffic data. A missing measurement is not zero utilization.
 
@@ -166,21 +170,21 @@ The tab says whether the result describes the scenario you built:
 
 The BGP card follows the same rule. A BGP session discovered only through SNMP (BGP4-MIB) gives Osprey no routing table to compute the impact of its failure: when every failed session is such a session, the card says **prefix impact not evaluated** instead of showing counts, and when some are, its counts carry an asterisk. The Assessment tab leaves such sessions out of the BGP peer table and says how many. When a session's failure leaves prefixes unreachable, the tab also says how many of them have a path on another router without a known iBGP session to carry it, and how many eBGP sessions Osprey cannot see into. Opened, the card also says what its counts rest on:
 
-- **A path of another router.** When a router loses its own path, a path that another router of the AS learned from its eBGP neighbour is an alternative only if an iBGP session can bring it there. The card says how many prefixes move to such a path over an iBGP session between the two routers, and how many reach the router only through other routers, such as a route reflector both have a session with. For the second group it is assumed that those routers pass the path on.
+- **A path of another router.** When a router loses its own path, a path that another router of the AS learned from its eBGP neighbor is an alternative only if an iBGP session can bring it there. The card says how many prefixes move to such a path over an iBGP session between the two routers, and how many reach the router only through other routers, such as a route reflector both have a session with. For the second group it is assumed that those routers pass the path on.
 - **Unreachable, with a path elsewhere.** When, with the failed sessions down, no iBGP session that Osprey knows brings another router's path to the router that lost its own, the prefix is shown as unreachable and the card says how many such prefixes there are. There are two ways to get there. The iBGP session that would bring the path is itself part of the failure: the routers are then cut off from each other in BGP, and the count is what the failure does. Or Osprey knows no such session: where the iBGP sessions of a router are not monitored, Osprey reports the prefix as lost and tells you a path exists elsewhere, rather than showing a move it cannot know happens. Monitor the iBGP sessions (BMP or SNMP on both routers) to have them counted.
 - **Unreachable, with sessions Osprey cannot see into.** **Unreachable** means that none of the paths Osprey sees reaches the router: when eBGP sessions of the AS are known through SNMP only, the card says how many, because a prefix may still have a path on one of them. For a simulation at a time in the past that number is not recorded, and the card says so.
-- **Prefixes the router originates itself.** A router keeps a prefix it announces itself whatever session fails. Osprey recognises this where another router of the AS received the prefix from it without any AS in the path, or where a monitored router of a neighbouring AS received it over eBGP with only the router's own AS in the path, and leaves such prefixes out of the count; the card says how many. The second form is not used when the router also holds a path it could have announced that way: one from another router of its AS without any AS in the path, or one with private AS numbers only.
+- **Prefixes the router originates itself.** A router keeps a prefix it announces itself whatever session fails. Osprey recognizes this where another router of the AS received the prefix from it without any AS in the path, or where a monitored router of a neighboring AS received it over eBGP with only the router's own AS in the path, and leaves such prefixes out of the count; the card says how many. The second form is not used when the router also holds a path it could have announced that way: one from another router of its AS without any AS in the path, or one with private AS numbers only.
 
 A failure reaches every router that held the lost path, and the card says who:
 
 - **Both routers of an iBGP session.** An iBGP session is down at both of its routers, whichever of the two you picked. The card lists the session as each router reports it and marks the one you did not pick **other end**; what both routers lose is counted. If the other router is known through SNMP only, the card says that what it loses cannot be computed; if Osprey monitors no session of that router, it says how many session ends are left out.
-- **Routers that held a copy.** When a router loses the path it learned from its eBGP neighbour, the other routers of the AS lose the copy they learned from it over iBGP. They are counted, and the card says how many of the lost best paths were such copies. The same holds for a copy that a failed iBGP session cuts off from the router it comes from.
+- **Routers that held a copy.** When a router loses the path it learned from its eBGP neighbor, the other routers of the AS lose the copy they learned from it over iBGP. They are counted, and the card says how many of the lost best paths were such copies. The same holds for a copy that a failed iBGP session cuts off from the router it comes from.
 - **A router that fails.** A node failure takes the router's BGP sessions down at the other routers too, and the card reports what the surviving routers lose. The best paths of the failed router itself are not counted as lost prefixes, since a router that is down routes nothing; the card says how many it held.
 - **Per router** lists, for each router, the best paths it loses, how many leave it without a path, and how many prefixes were left out because it originates them. **Sessions that hold a path elsewhere** names, by router and peer address, the sessions behind *Unreachable, with a path elsewhere*.
 
 Because every router counts, a prefix that two routers lose is counted twice, and the card says so when more than one router is affected.
 
-Three limits remain. The answer is about the AS of the failed session: what the routers of the neighbouring AS lose over an eBGP session is not shown, and a neighbouring AS that would offer a new path after the failure is not foreseen. **Unreachable** is a statement about BGP: where routers redistribute between BGP and an IGP, a prefix without a BGP path can still be routed. And when a router fails that originates prefixes, routers that learn them only through a route reflector Osprey does not monitor are not found; the card says when that applies.
+Three limits remain. The answer is about the AS of the failed session: what the routers of the neighboring AS lose over an eBGP session is not shown, and a neighboring AS that would offer a new path after the failure is not foreseen. **Unreachable** is a statement about BGP: where routers redistribute between BGP and an IGP, a prefix without a BGP path can still be routed. And when a router fails that originates prefixes, routers that learn them only through a route reflector Osprey does not monitor are not found; the card says when that applies.
 
 Two bounds work the same way: a node failure fails at most 1000 BGP sessions of the router, and the BGP peer assessment reads at most 10000 sessions of an AS. The card or the tab says how many sessions lie beyond a bound. The node failure does not fail them, but a peer failure you add for one of them does; the assessment does not assess them.
 
@@ -192,13 +196,13 @@ Open **Tools > Simulation > Paths** to compare baseline and simulated routes. Us
 
 An empty list has four meanings, and the tab names the one that applies: the scenario was not evaluated, the path changes were not computed because the calculation was too large for one request, no path changed for the part of the scenario that was evaluated, or no path changed.
 
-When more paths changed than one answer lists (1000 by default, fewer when the paths are very long, as on a large ring), the tab lists those with the most impact (lost paths first, then new paths, then the largest cost change) and says how many were found, for example **5234 path changes found; the 1000 of most impact are listed**. The **Paths Changed** count on the Impact tab is the number found.
+The tab lists at most 1000 paths, and fewer when they are very long, as on a large ring. When more changed, it lists those with the most impact: lost paths first, then new ones, then the largest change of cost. It says how many were found, for example **5234 path changes found; the 1000 of most impact are listed**. The **Paths Changed** count on the Impact tab is the number found.
 
 Read the path explanation when data is incomplete. OSPF and IS-IS use the changed topology model. EIGRP can use recorded installed alternatives but does not predict a new DUAL calculation. In Time Travel, those alternatives retain the coverage and sample time of the historical data.
 
 #### Simulation Assessment Tab
 
-Open the **Assessment** tab in the simulation panel to run a batch assessment. This iterates every link or every node in the topology, simulates individual failure for each, and shows which devices become unreachable (isolated from the network). **BGP Peers** does the same for every BGP session and counts the prefixes left without a surviving path.
+Open the **Assessment** tab in the simulation panel to run a batch assessment (administrators and engineers). This iterates every link or every node in the topology, simulates individual failure for each, and shows which devices become unreachable (isolated from the network). **BGP Peers** does the same for every BGP session and counts the prefixes left without a surviving path.
 
 Only failures with an impact are listed; a link or node whose failure isolates no device is not shown. The header gives both numbers, for example **2 with impact of 14 assessed**. Click any row to expand it and see the names of the unreachable devices.
 
@@ -231,7 +235,7 @@ Simulation supports saving mutation sets as named scenarios for reuse, via the *
 
    ![The simulation panel's Impact tab after failing one backbone link, listing the affected links and their before/after utilization](images/ug-18-simulation.webp)
 
-4. Open the **Paths** tab to compare original vs. new path costs for affected device pairs.
+4. Open the **Paths** tab to compare original vs. new path costs. It lists pairs of routers of which at least one is at the change: an end of the link, or a neighbor of the failed router. Losing one of several equal-cost paths or parallel links is listed only when the path itself moves to other routers. To see what the change does to a path between two other routers, select that path on the canvas.
 5. Right-click another link and select **Change Cost...** to test a traffic engineering adjustment.
 6. Open the **Assessment** tab to run a batch analysis of all links and identify the most critical failure points.
 7. Right-click a device and select **Add Hypothetical Link...** to test adding redundancy.

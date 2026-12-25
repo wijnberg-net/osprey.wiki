@@ -9,25 +9,26 @@ When you first log in (or when no hierarchy item is selected in the sidebar), yo
 Shows system status and counts of key resources.
 
 - **Status indicator**: A colored dot and label showing one of:
-  - **Healthy** (green) -- all infrastructure (DB, NATS) is reachable, the engine is running, all enabled recorders are running, and no areas are stale.
-  - **Degraded** (yellow) -- infrastructure is up but the engine is unresponsive, some recorders have issues, some SNMP targets are failing, or one or more areas are stale (not receiving updates).
+  - **Healthy** (green) -- all infrastructure (DB, NATS) is reachable, no service is down, all enabled recorders and SNMP targets answer, every BGP source that is switched on is connected, and no areas are stale.
+  - **Degraded** (yellow) -- infrastructure is up but a service is down, some recorders have issues, some SNMP targets are failing, a BMP target or BGP-LS peer is not connected, or one or more areas are stale (not receiving updates). What a lost source reported last stays on the map and in the answers.
   - **Unhealthy** (red) -- the API, database, or NATS is unreachable.
-  - **Checking** (gray, pulsing) -- initial health check in progress.
-- **Counters**: Networks, Areas, Devices, Links, Collectors (running/total), and SNMP Targets (active/total).
+  - **Checking** (gray, pulsing) -- initial health check in progress, or a new recorder still has to reach its router for the first time.
+- **Counters**: Networks, Areas, Devices, Links, Collectors (running/total), SNMP Targets (active/total), and BGP sources (BMP targets and BGP-LS peers, connected/switched on).
 
-Click the status indicator in the bottom bar to open the **System Health** popover, which shows the status of all 7 services:
+Click the status indicator in the bottom bar to open the **System Health** popover, which shows the status of all 8 services:
 
 | Service | What it checks |
 |---------|---------------|
 | **API Server** | Whether the health endpoint itself is reachable |
-| **Engine** | NATS heartbeat (published every 15s) — shows freshness like "Healthy · 12s ago" |
+| **Engine** | NATS heartbeat (published every 15s) — shows freshness like "Healthy · 12s ago". **Degraded** with a reason when it runs but cannot read the alert rules: alerts are missing or follow the old rules until it can |
 | **Collector Manager** | NATS heartbeat — shows freshness |
 | **SNMP Poller** | NATS heartbeat — combined with SNMP target count |
-| **Database** | PostgreSQL ping with latency |
+| **BMP Server** | NATS heartbeat — *Stopped* while no BMP target or BGP-LS source is enabled, and how many of them are connected when some are not |
+| **Database** | PostgreSQL ping with latency, and whether the database has the version this Osprey needs. **Needs attention** comes with the reason: a migration did not run or failed, or its clock is more than a minute off |
 | **Message Bus** | NATS connection status |
 | **Live Updates** | WebSocket connection to the API |
 
-Heartbeat-based services (Engine, Collector Manager, SNMP Poller) show three states:
+Heartbeat-based services (Engine, Collector Manager, SNMP Poller, BMP Server) show three states:
 
 - **Healthy** (green) -- last heartbeat received within 45 seconds
 - **No heartbeat** (yellow, pulsing) -- last heartbeat 45–120 seconds ago
@@ -45,9 +46,11 @@ A 24-bar sparkline histogram shows event frequency over the last 24 hours (one b
 
 Shows the total correlated incident count with severity badges and summaries of the top 3 active incidents. Each incident displays its event count and time since last event. Incidents group related events (e.g., multiple link failures caused by a single device going down).
 
+A card that cannot be refreshed says so and keeps the last values. A dash (—) means that a number is not known, not that it is zero.
+
 ### Network at a Glance
 
-A clickable list of all networks with per-network statistics (areas, devices, links). Clicking a network loads its full topology on the canvas and opens the sidebar for navigation.
+A clickable list of all networks with per-network statistics (areas, devices, links). Clicking a network loads its full topology on the canvas and opens the sidebar for navigation. Before there is a network, administrators and engineers get a link here that opens the sidebar to make the first one.
 
 > **Tip**: This is the fastest way to jump into a specific network's topology from the dashboard.
 

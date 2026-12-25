@@ -2,13 +2,16 @@
 
 Open **Help > Keyboard Shortcuts** or press `?` for a quick reference. The tables below also cover panel and cloud controls.
 
+A letter or sign works on its own while you are not typing in a field and no dialog is open.
+
 ### Navigation Shortcuts
 
 | Shortcut | Action |
 |----------|--------|
 | `Ctrl+K` / `Cmd+K` | Search |
-| `Escape` | Minimize focused panel (or close dialog / deselect) |
-| `Shift+Escape` | Close focused panel |
+| `?` | Show the overview of shortcuts |
+| `Escape` | Close the open dialog, or minimize the front panel |
+| `Shift+Escape` | Close the front panel |
 
 ### Panel Shortcuts
 
@@ -24,6 +27,7 @@ Open **Help > Keyboard Shortcuts** or press `?` for a quick reference. The table
 | `+` / `=` | Zoom in |
 | `-` | Zoom out |
 | `0` | Fit to screen |
+| `P` | Turn the path tool on or off |
 | Mouse wheel (scroll) | Zoom in/out |
 | Click + drag on canvas | Pan |
 | Click node | Select device |
@@ -41,12 +45,6 @@ Open **Help > Keyboard Shortcuts** or press `?` for a quick reference. The table
 | `Escape` | Collapse all expanded clouds |
 | Arrow keys | Navigate between clouds |
 
-### Selection
-
-| Shortcut | Action |
-|----------|--------|
-| `Delete` | Delete selected device (admin only, stale/down devices) |
-
 ### Time Travel Shortcuts
 
 | Shortcut | Action |
@@ -54,3 +52,5 @@ Open **Help > Keyboard Shortcuts** or press `?` for a quick reference. The table
 | `Space` | Play/pause playback |
 | Left arrow | Step backward |
 | Right arrow | Step forward |
+
+The space bar and the arrow keys belong to a button or panel while it has the focus; click the map first to use them for the timeline.

@@ -13,7 +13,7 @@ The terminal is available to administrators and engineers. Operators are read-on
 
 ![The SSH terminal opening a session to a router, waiting at the Login: prompt](images/ug-21-ssh.webp)
 
-The terminal uses xterm.js with full interactive support. The SSH connection is proxied through the Osprey API server via WebSocket. The SSH proxy can be completely disabled by an administrator via **Admin > System Settings > Security > Transport > Disable SSH Terminal Proxy**. When disabled, the SSH context menu item and SSH button are hidden across the UI, and WebSocket connections are rejected at the API level.
+The terminal uses xterm.js with full interactive support. The SSH connection is proxied through the Osprey API server via WebSocket. The SSH proxy can be completely disabled by an administrator via **Admin > System Settings > Security > Transport > Disable SSH / telnet terminal proxy**. When disabled, the SSH context menu item and SSH button are hidden across the UI, and WebSocket connections are rejected at the API level.
 
 Telnet fallback is available but disabled by default for security (telnet transmits credentials in cleartext). To enable it, set **Allow Telnet Fallback** in **Admin > System Settings > Security**. When enabled and SSH fails, the proxy falls back to telnet (port 23) with a warning displayed to the user.
 
@@ -35,9 +35,13 @@ If the change is expected — the device was **re-keyed or replaced** (RMA, cert
 
 ### Session Recording
 
-If enabled by an administrator via **Admin > System Settings > Security > Transport > Record terminal sessions** (the `ssh.session_recording` system setting), the device output of SSH/telnet sessions — including the banner and login prompts — is recorded for audit purposes. Osprey does not record the input stream. Text echoed back by the device is part of its output and can appear in the recording. Administrators and engineers can review recordings under **Admin > Device Sessions**. Session log retention is configurable in **Admin > System Settings > Retention > SSH Session Logs** (default: 90 days).
+If enabled by an administrator via **Admin > System Settings > Security > Transport > Record terminal sessions** (the `ssh.session_recording` system setting), the device output of SSH/telnet sessions — including the banner and login prompts — is recorded for audit purposes. Osprey does not record the input stream. Text echoed back by the device is part of its output and can appear in the recording. Administrators and engineers can review recordings under **Admin > Device Sessions**. Session log retention is configurable in **Admin > System Settings > Retention > SSH / Telnet Session Logs** (default: 90 days).
+
+While recording is on, a session that cannot be recorded does not start. Output that could not be stored leaves the line `[Osprey: N bytes of this recording are missing]` in its place.
 
 When `OSPREY_ENCRYPTION_KEY` is configured, session recordings are encrypted at rest using AES-256-GCM before storage. Older plaintext recordings remain readable.
+
+A session ends when its Osprey login does: when the session is revoked, or the account is disabled, deleted or gets another role. A restart of the Osprey API ends every session.
 
 ### Session History
 
@@ -47,6 +51,6 @@ Browse all SSH sessions with:
 
 - Device, Protocol, Osprey User, Device Account, Client IP, Started, Duration, and bytes sent/received
 - Terminal-style log viewer for recorded sessions (click a row, or **View Log**)
-- Filter by protocol, and search across device name, router ID, Osprey user and device account
+- Filter by protocol, and search across device name, router ID, Osprey user and device account. The search, the filter and a sort on a column header cover all sessions, not only the page that is shown
 
 The **Device** column shows the device's hostname; when none was recorded it falls back to the router ID, shown dimmed. **Osprey User** is the Osprey account that opened the session — it reflects the account's current name, so renaming a user also changes it on their earlier sessions. **Device Account** is the username supplied for the SSH or Telnet login. It records the attempted account, not proof of a successful login. Older sessions show **Not recorded**; their device account cannot be reconstructed.
